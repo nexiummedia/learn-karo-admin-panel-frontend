@@ -4,6 +4,7 @@
 
 export interface ApiErrorData {
   message?: string;
+  detail?: string | Array<{ msg?: string; loc?: Array<string | number>; type?: string }>;
   code?: string;
   errors?: Record<string, string[] | string>;
   [key: string]: unknown;

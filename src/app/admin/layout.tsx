@@ -1,12 +1,32 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/shared/Sidebar";
 import { Header } from "@/components/shared/Header";
 import { useIsSidebarCollapsed } from "@/stores/useUiStore";
+import { useAccessToken, useAuthHasHydrated, useIsAuthenticated } from "@/stores/useAuthStore";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
   const isCollapsed = useIsSidebarCollapsed();
+  const hasHydrated = useAuthHasHydrated();
+  const isAuthenticated = useIsAuthenticated();
+  const accessToken = useAccessToken();
+
+  useEffect(() => {
+    if (hasHydrated && (!isAuthenticated || !accessToken)) {
+      router.replace("/");
+    }
+  }, [hasHydrated, isAuthenticated, accessToken, router]);
+
+  if (!hasHydrated || !isAuthenticated || !accessToken) {
+    return (
+      <div className="min-h-screen w-full bg-slate-50 flex items-center justify-center text-xs text-slate-500">
+        Verifying session...
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen w-full bg-slate-50 text-slate-900 flex">

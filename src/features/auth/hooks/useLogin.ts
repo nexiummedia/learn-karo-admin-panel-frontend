@@ -1,27 +1,36 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { authService, type LoginCredentials, type AuthResponse } from "../services/auth.service";
+import { authService, mapBackendUserToAuthUser } from "../services/auth.service";
 import { authKeys } from "./auth-query-keys";
 import { useAuthStore } from "@/stores/useAuthStore";
+import type { VerifyLoginPayload, VerifyLoginResponse } from "../types/auth.types";
 
 /**
- * React Query Mutation Hook for user login.
+ * React Query Mutation Hook for OTP login verification.
  *
- * Automatically updates React Query cache and syncs user session with Zustand store.
+ * Updates React Query cache and persists user + JWT tokens in Zustand store.
  */
-export function useLogin() {
+export function useVerifyLogin() {
   const queryClient = useQueryClient();
-  const setAuthUser = useAuthStore((state) => state.login);
+  const setAuthLogin = useAuthStore((state) => state.login);
 
-  return useMutation<AuthResponse, Error, LoginCredentials>({
-    mutationFn: (credentials) => authService.login(credentials),
+  return useMutation<VerifyLoginResponse, Error, VerifyLoginPayload>({
+    mutationFn: (payload) => authService.verifyLogin(payload),
     onSuccess: (data) => {
-      // 1. Update React Query server cache immediately
-      queryClient.setQueryData(authKeys.currentUser(), data.user);
+      const mappedUser = mapBackendUserToAuthUser(data.user);
 
-      // 2. Sync client-side session into Zustand store
-      setAuthUser(data.user);
+      // 1. Update React Query server cache immediately
+      queryClient.setQueryData(authKeys.currentUser(), mappedUser);
+
+      // 2. Sync user profile + Bearer tokens into Zustand store
+      setAuthLogin(mappedUser, {
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token,
+        tokenType: data.token_type,
+      });
     },
   });
 }
+
+export { useVerifyLogin as useLogin };

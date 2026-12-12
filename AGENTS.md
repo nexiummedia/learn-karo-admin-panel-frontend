@@ -51,7 +51,21 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Do not duplicate existing functionality.
 - Follow the installed Next.js documentation for version-specific APIs.
 
-### 6. Verification (Mandatory)
+### 6. Feature Documentation (Mandatory)
+
+Whenever you create a new feature, page, or module — or meaningfully modify an existing one — you MUST create or update its markdown documentation under `docs/` at the repository root:
+
+- Organize documentation **feature-wise or folder-wise**, matching the app modules (e.g., `docs/course/createCourse.md`, `docs/course/coursesList.md`, `docs/leads/leadsManagement.md`).
+- Keep `docs/README.md` updated as the index of documented features.
+- Every feature doc should track:
+  1. **Overview & Route(s)** (URL path, navigation entry point, purpose).
+  2. **Folder & File Structure** (exact paths for pages, schemas, types, constants, utils, components).
+  3. **UI Flow, Fields & Behavior** (steps, interactions, components used).
+  4. **Validation, Schemas & State** (Zod schemas, state management, helpers/utils).
+  5. **API / Integration Status & Limitations** (what is currently mocked vs wired to backend, upcoming tasks/next steps).
+- Whenever a feature changes (new fields, schema edits, API integration, refactors), update the corresponding `.md` file in `docs/` in the same task so developers and future agents always have an accurate source of truth.
+
+### 7. Verification (Mandatory)
 
 After completing every task:
 
@@ -62,9 +76,9 @@ After completing every task:
 - Run a production build when appropriate.
 - Never claim verification passed unless commands actually ran.
 
-### 7. Final Response
+### 8. Final Response
 
-- Briefly summarize what changed.
+- Briefly summarize what changed (including created/updated `docs/` files when applicable).
 - List verification commands and results.
 - Mention any remaining issues or limitations.
 

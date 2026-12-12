@@ -17,7 +17,8 @@ import {
   PanelLeft,
 } from "lucide-react";
 import { useIsSidebarCollapsed, useMobileSidebarOpen, useUiActions } from "@/stores/useUiStore";
-import { useAuthStore } from "@/stores/useAuthStore";
+import { useAuthUser } from "@/stores/useAuthStore";
+import { useLogout } from "@/features/auth/hooks";
 
 interface NavItem {
   name: string;
@@ -32,8 +33,8 @@ export const Sidebar: React.FC = () => {
   const isCollapsed = useIsSidebarCollapsed();
   const mobileOpen = useMobileSidebarOpen();
   const { toggleSidebarCollapse, setMobileSidebarOpen } = useUiActions();
-  const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
+  const user = useAuthUser();
+  const logoutMutation = useLogout();
 
   const mainNav: NavItem[] = [
     { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
@@ -49,9 +50,9 @@ export const Sidebar: React.FC = () => {
     { name: "Help & Feedback", href: "#", icon: HelpCircle },
   ];
 
-  const handleLogout = () => {
-    logout();
-    router.push("/");
+  const handleLogout = async () => {
+    await logoutMutation.mutateAsync();
+    router.replace("/");
   };
 
   return (
@@ -205,7 +206,7 @@ export const Sidebar: React.FC = () => {
                     {user?.name || "Rahul Sharma"}
                   </p>
                   <p className="text-[11px] text-slate-400 truncate">
-                    {user?.email || "admin@learnkaro.com"}
+                    {user?.email || user?.phone || "admin@learnkaro.com"}
                   </p>
                 </div>
               )}

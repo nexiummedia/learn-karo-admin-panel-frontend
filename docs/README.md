@@ -1,0 +1,22 @@
+# Project Feature Documentation (`docs/`)
+
+This directory contains feature-wise and module-wise technical documentation for **Learn Karo Admin Panel Frontend**.
+
+## Documentation Convention
+
+- **Feature / Folder Structure**: Group markdown files by domain or feature folder under `docs/` (for example, `docs/course/createCourse.md`).
+- **Continuous Updates**: Every time a new feature is created or an existing feature is updated (fields, Zod schemas, routes, utilities, UI components, or API integration), the corresponding document in `docs/` must be created or updated in the same change.
+- **Developer & Agent Source of Truth**: Keep file paths, symbol names, validation limits, and API/mock status accurate to the current codebase.
+
+---
+
+## Feature Index
+
+### Authentication & API Infrastructure (`src/features/auth/`, `src/services/api/`)
+
+- [OTP Login, Session & Token Management (`login.md`)](./auth/login.md) — `/` & `AUTH_ENDPOINTS` (`src/services/api/endpoints/auth.endpoints.ts`)
+
+### Course Module (`src/app/admin/courses/`)
+
+- [Course Catalog & Management (`coursesList.md`)](./course/coursesList.md) — `/admin/courses` & `COURSE_ENDPOINTS` (`src/services/api/endpoints/course.endpoints.ts`)
+- [Create Course Wizard (`createCourse.md`)](./course/createCourse.md) — `/admin/courses/create`

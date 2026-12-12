@@ -190,9 +190,23 @@ export class ApiClient {
           errorData = null;
         }
 
-        const message =
-          errorData?.message ||
-          `Request failed with status ${response.status} (${response.statusText})`;
+        const extractErrorMessage = (): string => {
+          if (typeof errorData?.message === "string" && errorData.message.trim()) {
+            return errorData.message;
+          }
+          if (typeof errorData?.detail === "string" && errorData.detail.trim()) {
+            return errorData.detail;
+          }
+          if (Array.isArray(errorData?.detail) && errorData.detail.length > 0) {
+            const messages = errorData.detail
+              .map((item: { msg?: string }) => item?.msg)
+              .filter(Boolean);
+            if (messages.length > 0) return messages.join(", ");
+          }
+          return `Request failed with status ${response.status} (${response.statusText})`;
+        };
+
+        const message = extractErrorMessage();
 
         throw new ApiError({
           message,
