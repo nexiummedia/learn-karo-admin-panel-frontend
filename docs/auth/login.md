@@ -8,22 +8,22 @@
 
 ## Folder & File Structure
 
-| File                                           | Responsibility                                                                                                                                     |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app/page.tsx`                             | `LoginPage` implementing the 2-step Phone + OTP login flow and post-login redirect to `/admin/dashboard`.                                          |
-| `src/app/admin/layout.tsx`                     | Client-side session guard redirecting unauthenticated users to `/` once Zustand state hydrates.                                                    |
-| `src/app/providers.tsx`                        | Initializes `setupApiClient()` and wraps the app in TanStack `QueryClientProvider`.                                                                |
-| `src/services/api/endpoints/auth.endpoints.ts` | Centralized `AUTH_ENDPOINTS` constants (`/auth/send-otp`, `/auth/verify-login`, `/auth/refresh`, `/auth/logout`, `/auth/me`).                      |
-| `src/services/api/endpoints/index.ts`          | Barrel export for module-specific endpoint files.                                                                                                  |
-| `src/services/api/api-interceptors.ts`         | Configures `ApiClient` (`api`) with `getAuthToken`, `refreshToken` (401 retry lock), and `onUnauthorized` cleanup.                                 |
-| `src/services/api/client.ts`                   | Native `fetch` HTTP client injecting `Authorization: Bearer <access_token>` and parsing `message` / FastAPI `detail` errors.                       |
-| `src/features/auth/schemas/auth.schema.ts`     | Zod validation (`sendOtpSchema`, `verifyLoginSchema`, `normalizePhone`).                                                                           |
-| `src/features/auth/types/auth.types.ts`        | API payload/response interfaces (`SendOtpPayload`, `SendOtpResponse`, `VerifyLoginPayload`, `VerifyLoginResponse`, `BackendAuthUser`, `AuthUser`). |
-| `src/features/auth/services/auth.service.ts`   | `authService` (`sendOtp`, `verifyLogin`, `refreshToken`, `logout`, `getCurrentUser`) and `mapBackendUserToAuthUser`.                               |
-| `src/features/auth/hooks/useSendOtp.ts`        | React Query mutation hook for sending OTP.                                                                                                         |
-| `src/features/auth/hooks/useLogin.ts`          | `useVerifyLogin` (and `useLogin` alias) React Query mutation persisting user + JWT tokens into Zustand and React Query cache.                      |
-| `src/features/auth/hooks/useLogout.ts`         | React Query mutation clearing auth queries and resetting Zustand tokens/user state.                                                                |
-| `src/stores/useAuthStore.ts`                   | Persisted Zustand store holding `user`, `accessToken`, `refreshToken`, `tokenType`, `isAuthenticated`, and `_hasHydrated`.                         |
+| File                                           | Responsibility                                                                                                                                                       |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/page.tsx`                             | `LoginPage` implementing the 2-step Phone + OTP login flow and post-login redirect to `/admin/dashboard`.                                                            |
+| `src/app/admin/layout.tsx`                     | Client-side session guard using a hydration-safe overlay so child segments remain rendered for Next.js instant navigation, redirecting unauthenticated users to `/`. |
+| `src/app/providers.tsx`                        | Initializes `setupApiClient()` and wraps the app in TanStack `QueryClientProvider`.                                                                                  |
+| `src/services/api/endpoints/auth.endpoints.ts` | Centralized `AUTH_ENDPOINTS` constants (`/auth/send-otp`, `/auth/verify-login`, `/auth/refresh`, `/auth/logout`, `/auth/me`).                                        |
+| `src/services/api/endpoints/index.ts`          | Barrel export for module-specific endpoint files.                                                                                                                    |
+| `src/services/api/api-interceptors.ts`         | Configures `ApiClient` (`api`) with `getAuthToken`, `refreshToken` (401 retry lock), and `onUnauthorized` cleanup.                                                   |
+| `src/services/api/client.ts`                   | Native `fetch` HTTP client injecting `Authorization: Bearer <access_token>` and parsing `message` / FastAPI `detail` errors.                                         |
+| `src/features/auth/schemas/auth.schema.ts`     | Zod validation (`sendOtpSchema`, `verifyLoginSchema`, `normalizePhone`).                                                                                             |
+| `src/features/auth/types/auth.types.ts`        | API payload/response interfaces (`SendOtpPayload`, `SendOtpResponse`, `VerifyLoginPayload`, `VerifyLoginResponse`, `BackendAuthUser`, `AuthUser`).                   |
+| `src/features/auth/services/auth.service.ts`   | `authService` (`sendOtp`, `verifyLogin`, `refreshToken`, `logout`, `getCurrentUser`) and `mapBackendUserToAuthUser`.                                                 |
+| `src/features/auth/hooks/useSendOtp.ts`        | React Query mutation hook for sending OTP.                                                                                                                           |
+| `src/features/auth/hooks/useLogin.ts`          | `useVerifyLogin` (and `useLogin` alias) React Query mutation persisting user + JWT tokens into Zustand and React Query cache.                                        |
+| `src/features/auth/hooks/useLogout.ts`         | React Query mutation clearing auth queries and resetting Zustand tokens/user state.                                                                                  |
+| `src/stores/useAuthStore.ts`                   | Persisted Zustand store holding `user`, `accessToken`, `refreshToken`, `tokenType`, `isAuthenticated`, and `_hasHydrated`.                                           |
 
 ---
 

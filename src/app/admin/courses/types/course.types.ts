@@ -51,3 +51,67 @@ export interface Step2ValidationInput {
   accessType: AccessType;
   accessDurationDays: string;
 }
+
+export type ListCoursesParams = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  category?: string;
+  status?: string;
+  [key: string]: string | number | boolean | undefined;
+};
+
+export interface CourseApiItem {
+  id: string;
+  title: string;
+  subheading?: string | null;
+  description?: string | null;
+  cover_image?: string | null;
+  video_link?: string | null;
+  category?: string | null;
+  pricing_type?: PricingType;
+  actual_price?: number | string | null;
+  discount_price?: number | string | null;
+  access_type?: AccessType;
+  access_duration_days?: number | string | null;
+  status?: string;
+  is_published?: boolean;
+  created_at?: string;
+  updated_at?: string;
+  [key: string]: unknown;
+}
+
+export type CourseListResponse =
+  | CourseApiItem[]
+  | {
+      items?: CourseApiItem[];
+      courses?: CourseApiItem[];
+      data?: CourseApiItem[];
+      total?: number;
+      page?: number;
+      limit?: number;
+    };
+
+export interface CreateCoursePayload {
+  title: string;
+  subheading?: string;
+  description?: string;
+  cover_image?: string | null;
+  video_link?: string;
+  category?: string;
+  pricing_type?: PricingType;
+  actual_price?: number;
+  discount_price?: number;
+  access_type?: AccessType;
+  access_duration_days?: number;
+  status?: PublishStatus;
+  [key: string]: unknown;
+}
+
+export type UpdateCoursePayload = Partial<CreateCoursePayload>;
+
+export interface DeleteCourseResponse {
+  message?: string;
+  success?: boolean;
+  id?: string;
+}

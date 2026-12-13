@@ -12,15 +12,15 @@
 
 All course-specific logic, schemas, types, constants, and utilities are co-located inside `src/app/admin/courses/`:
 
-| File                                                  | Responsibility                                                                                                                                                                             |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/app/admin/courses/create/page.tsx`               | `CreateCoursePage` client component implementing the 3-step course creation wizard.                                                                                                        |
-| `src/app/admin/courses/constants/course.constants.ts` | Character/length limits (`COURSE_LIMITS`), category list (`COURSE_CATEGORIES`), limited access durations (`ACCESS_DURATION_OPTIONS`), and initial defaults (`DEFAULT_COURSE_FORM_VALUES`). |
-| `src/app/admin/courses/schemas/course.schema.ts`      | Zod validation schemas (`step1Schema`, `step2Schema`, `courseSchema`) and inferred form types.                                                                                             |
-| `src/app/admin/courses/types/course.types.ts`         | Domain types (`PricingType`, `AccessType`, `PublishStatus`, `CreateCourseFormState`, etc.).                                                                                                |
-| `src/app/admin/courses/utils/course.utils.ts`         | Helpers including `calculateDiscountPercentage`, `getAccessDurationLabel`, `formatCurrency`, `formatPriceDisplay`, and `isValidUrl`.                                                       |
-| `src/components/ui/RichTextEditor.tsx`                | SSR-safe Next.js `dynamic(..., { ssr: false })` wrapper around the rich text editor.                                                                                                       |
-| `src/components/ui/RichTextEditorInner.tsx`           | TipTap-powered rich text editor used for the course description.                                                                                                                           |
+| File                                                  | Responsibility                                                                                                                                                                                   |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/app/admin/courses/create/page.tsx`               | `CreateCoursePage` client component implementing the 3-step course creation wizard.                                                                                                              |
+| `src/app/admin/courses/constants/course.constants.ts` | Character/length limits (`COURSE_LIMITS`), category list (`COURSE_CATEGORIES`), limited access durations (`ACCESS_DURATION_OPTIONS`), and blank initial defaults (`DEFAULT_COURSE_FORM_VALUES`). |
+| `src/app/admin/courses/schemas/course.schema.ts`      | Zod validation schemas (`step1Schema`, `step2Schema`, `courseSchema`) and inferred form types.                                                                                                   |
+| `src/app/admin/courses/types/course.types.ts`         | Domain types (`PricingType`, `AccessType`, `PublishStatus`, `CreateCourseFormState`, etc.).                                                                                                      |
+| `src/app/admin/courses/utils/course.utils.ts`         | Helpers including `calculateDiscountPercentage`, `getAccessDurationLabel`, `formatCurrency`, `formatPriceDisplay`, and `isValidUrl`.                                                             |
+| `src/components/ui/RichTextEditor.tsx`                | SSR-safe Next.js `dynamic(..., { ssr: false })` wrapper around the rich text editor.                                                                                                             |
+| `src/components/ui/RichTextEditorInner.tsx`           | TipTap-powered rich text editor used for the course description.                                                                                                                                 |
 
 Barrel `index.ts` files exist in `constants/`, `schemas/`, `types/`, and `utils/` under `src/app/admin/courses/`.
 

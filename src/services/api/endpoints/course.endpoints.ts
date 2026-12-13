@@ -4,9 +4,10 @@
  * Centralized endpoint definitions for the Course management module.
  */
 export const COURSE_ENDPOINTS = {
-  LIST: "/courses",
-  CREATE: "/courses",
-  DETAIL: (id: string) => `/courses/${id}`,
-  UPDATE: (id: string) => `/courses/${id}`,
-  DELETE: (id: string) => `/courses/${id}`,
+  LIST: "/courses/",
+  CREATE: "/courses/",
+  DETAIL: (courseId: string) => `/courses/${courseId}`,
+  UPDATE: (courseId: string) => `/courses/${courseId}`,
+  DELETE: (courseId: string) => `/courses/${courseId}`,
+  PUBLISH: (courseId: string) => `/courses/${courseId}/publish`,
 } as const;

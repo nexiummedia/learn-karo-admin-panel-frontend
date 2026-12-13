@@ -18,5 +18,6 @@ This directory contains feature-wise and module-wise technical documentation for
 
 ### Course Module (`src/app/admin/courses/`)
 
-- [Course Catalog & Management (`coursesList.md`)](./course/coursesList.md) — `/admin/courses` & `COURSE_ENDPOINTS` (`src/services/api/endpoints/course.endpoints.ts`)
+- [Course API Client & Query Hooks (`courseApi.md`)](./course/courseApi.md) — `src/app/admin/courses/api/` & `COURSE_ENDPOINTS` (`src/services/api/endpoints/course.endpoints.ts`)
+- [Course Catalog & Management (`coursesList.md`)](./course/coursesList.md) — `/admin/courses`
 - [Create Course Wizard (`createCourse.md`)](./course/createCourse.md) — `/admin/courses/create`

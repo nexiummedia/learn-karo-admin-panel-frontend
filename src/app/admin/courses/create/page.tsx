@@ -852,8 +852,8 @@ export default function CreateCoursePage() {
                       <strong className="text-emerald-600">Free</strong>
                     ) : (
                       <span>
-                        <strong className="text-slate-900 text-sm">₹{discountPrice}</strong>{" "}
-                        <del className="text-slate-400 text-xs">₹{actualPrice}</del>
+                        <strong className="text-slate-900 text-sm">₹{discountPrice || 0}</strong>{" "}
+                        <del className="text-slate-400 text-xs">₹{actualPrice || 0}</del>
                       </span>
                     )}
                   </span>
