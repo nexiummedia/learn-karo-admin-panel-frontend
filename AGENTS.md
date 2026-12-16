@@ -20,6 +20,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ### 2. Architecture & Components
 
 - Use reusable components for repeated UI and logic.
+- **Single Reusable UI Primitives (Mandatory)**: Always use the shared components under `src/components/ui/` — specifically **`Button`**, **`SearchInput`**, **`Card`**, **`Select`**, **`MultiSelect`**, **`Input`**, **`Table`**, **`DataTable`**, **`Modal`**, **`Badge`**, and **`StatCard`** — across all pages and components.
+  - **Use only `<Button>` everywhere**: Never write raw HTML `<button>` elements or duplicate button styling in pages or components. Extend `Button` variants/sizes in `src/components/ui/Button.tsx` if a new style is needed.
+  - Never duplicate card shells, search bars, dropdowns, multi-selects, or table layouts inline when a shared component already provides them.
 - Keep components small and focused on one responsibility.
 - Separate UI, business logic, API calls, and utilities.
 - Prefer Server Components; use Client Components only when needed.
@@ -51,7 +54,19 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Do not duplicate existing functionality.
 - Follow the installed Next.js documentation for version-specific APIs.
 
-### 6. Feature Documentation (Mandatory)
+### 6. Performance & Instant Navigation (Mandatory)
+
+Design every route and component so page loads and transitions feel instantaneous:
+
+- **Never drop `{children}` in layouts**: Always keep `{children}` in the rendered tree on SSR/initial render so Next.js 16 Instant Navigation (`cacheComponents` + `partialPrefetching`) can validate and prerender child segments (`page.tsx`) without `instant-unrendered-segment` warnings. Use hydration-safe (`useSyncExternalStore`) overlays or `<Suspense>` fallbacks instead of early-returning before `{children}`.
+- **Instant shells & Suspense**: Wrap async/dynamic UI in granular `<Suspense>` boundaries with lightweight skeleton fallbacks so navigation paints immediately (refer to `node_modules/next/dist/docs/01-app/02-guides/instant-navigation.md`).
+- **Lean client bundles**: Keep `'use client'` boundaries narrow; dynamically load heavy client-only libraries (e.g., rich text editors, charts) via `next/dynamic`; and never mix `'use client'` hooks with server-safe endpoint/API files in shared barrel exports.
+- **Fast state, caching & zero wasted renders**:
+  - Use TanStack React Query with hierarchical query keys and `staleTime` caching for instant cached reads and targeted invalidation.
+  - Use atomic Zustand selectors (never return new objects from selectors) and `useSyncExternalStore` for client-only values to prevent re-render loops and hydration mismatches.
+  - Debounce search/filter inputs (`useDebounce`), use Next.js `<Link>` prefetching for primary routes, and avoid layout shifts or blocking synchronous work on navigation.
+
+### 7. Feature Documentation (Mandatory)
 
 Whenever you create a new feature, page, or module — or meaningfully modify an existing one — you MUST create or update its markdown documentation under `docs/` at the repository root:
 
@@ -65,7 +80,7 @@ Whenever you create a new feature, page, or module — or meaningfully modify an
   5. **API / Integration Status & Limitations** (what is currently mocked vs wired to backend, upcoming tasks/next steps).
 - Whenever a feature changes (new fields, schema edits, API integration, refactors), update the corresponding `.md` file in `docs/` in the same task so developers and future agents always have an accurate source of truth.
 
-### 7. Verification (Mandatory)
+### 8. Verification (Mandatory)
 
 After completing every task:
 
@@ -76,7 +91,7 @@ After completing every task:
 - Run a production build when appropriate.
 - Never claim verification passed unless commands actually ran.
 
-### 8. Final Response
+### 9. Final Response
 
 - Briefly summarize what changed (including created/updated `docs/` files when applicable).
 - List verification commands and results.

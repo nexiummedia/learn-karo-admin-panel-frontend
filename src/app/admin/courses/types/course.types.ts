@@ -115,3 +115,27 @@ export interface DeleteCourseResponse {
   success?: boolean;
   id?: string;
 }
+
+export type NormalizedCourse = {
+  id: string;
+  title: string;
+  subheading: string;
+  description: string;
+  descriptionHtml: string;
+  coverImage: string | null;
+  videoLink: string | null;
+  category: string;
+  instructor: string;
+  pricingType: PricingType;
+  actualPrice: number;
+  discountPrice: number;
+  discountPercent: number;
+  accessType: AccessType;
+  accessDurationDays: number | null;
+  status: CourseStatus;
+  studentsCount: number;
+  lessonsCount: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+  [key: string]: unknown;
+};

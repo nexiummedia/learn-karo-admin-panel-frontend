@@ -2,6 +2,7 @@
 
 import React, { forwardRef } from "react";
 import { Search, X } from "lucide-react";
+import { Button } from "./Button";
 
 export interface SearchInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   onClear?: () => void;
@@ -36,13 +37,15 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(
           {...props}
         />
         {hasValue && onClear ? (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="iconSm"
             onClick={onClear}
-            className="absolute right-2.5 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
+            aria-label="Clear search"
+            className="absolute right-1.5 text-slate-400 hover:text-slate-600 p-1!"
           >
             <X className="w-3.5 h-3.5" />
-          </button>
+          </Button>
         ) : shortcutBadge ? (
           <span className="absolute right-2.5 text-[10px] text-slate-400 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded font-mono pointer-events-none">
             {shortcutBadge}

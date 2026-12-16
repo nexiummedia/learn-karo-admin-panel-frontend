@@ -12,6 +12,10 @@ This directory contains feature-wise and module-wise technical documentation for
 
 ## Feature Index
 
+### Shared UI Design System (`src/components/ui/`)
+
+- [Reusable UI Components (`ui.md`)](./components/ui.md) — `Button`, `Card`, `SearchInput`, `Select`, `MultiSelect`, `DataTable`, `Table`, `Modal`, `RichTextEditor`
+
 ### Authentication & API Infrastructure (`src/features/auth/`, `src/services/api/`)
 
 - [OTP Login, Session & Token Management (`login.md`)](./auth/login.md) — `/` & `AUTH_ENDPOINTS` (`src/services/api/endpoints/auth.endpoints.ts`)
@@ -20,4 +24,5 @@ This directory contains feature-wise and module-wise technical documentation for
 
 - [Course API Client & Query Hooks (`courseApi.md`)](./course/courseApi.md) — `src/app/admin/courses/api/` & `COURSE_ENDPOINTS` (`src/services/api/endpoints/course.endpoints.ts`)
 - [Course Catalog & Management (`coursesList.md`)](./course/coursesList.md) — `/admin/courses`
+- [Course Details View (`courseDetails.md`)](./course/courseDetails.md) — `/admin/courses/[courseId]`
 - [Create Course Wizard (`createCourse.md`)](./course/createCourse.md) — `/admin/courses/create`

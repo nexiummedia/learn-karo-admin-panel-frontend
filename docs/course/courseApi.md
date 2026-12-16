@@ -34,4 +34,6 @@
 ## Integration Status & Next Steps
 
 - **API Layer Ready**: Service methods and React Query hooks are implemented and typed inside `src/app/admin/courses/api/`.
-- **Pending UI Wiring**: `/admin/courses` (`page.tsx`) and `/admin/courses/create` (`create/page.tsx`) are still using mock data/timeouts until wired to these hooks and mapped to exact backend field schemas.
+- **Wired on `/admin/courses`**: `useCourses`, `usePublishCourse`, and `useDeleteCourse` are live in `src/app/admin/courses/page.tsx`.
+- **Wired on `/admin/courses/[courseId]`**: `useCourse`, `usePublishCourse`, and `useDeleteCourse` are live in `src/app/admin/courses/components/CourseDetailClient.tsx`.
+- **Pending UI Wiring**: `/admin/courses/create` (`create/page.tsx`) is still using mock timeout submission until wired to `useCreateCourse()`, and course edit UI (`PATCH /api/courses/{course_id}`) is pending.

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -19,6 +19,7 @@ import {
 import { useIsSidebarCollapsed, useMobileSidebarOpen, useUiActions } from "@/stores/useUiStore";
 import { useAuthUser } from "@/stores/useAuthStore";
 import { useLogout } from "@/features/auth/hooks";
+import { Button } from "@/components/ui/Button";
 
 interface NavItem {
   name: string;
@@ -27,8 +28,104 @@ interface NavItem {
   badge?: string;
 }
 
-export const Sidebar: React.FC = () => {
+const MAIN_NAV: NavItem[] = [
+  { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
+  { name: "Leads", href: "/admin/leads", icon: Target, badge: "New" },
+  { name: "Customers", href: "/admin/customers", icon: GraduationCap },
+  { name: "Courses", href: "/admin/courses", icon: BookOpen },
+  { name: "Payments", href: "/admin/payments", icon: CreditCard },
+  { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
+];
+
+const SECONDARY_NAV: NavItem[] = [
+  { name: "Settings", href: "/admin/settings", icon: Settings },
+  { name: "Help & Feedback", href: "#", icon: HelpCircle },
+];
+
+interface SidebarNavContentProps {
+  isCollapsed: boolean;
+  pathname: string | null;
+  onNavigate: () => void;
+}
+
+const SidebarNavContent: React.FC<SidebarNavContentProps> = ({
+  isCollapsed,
+  pathname,
+  onNavigate,
+}) => (
+  <nav className="p-3 space-y-1">
+    {MAIN_NAV.map((item) => {
+      const Icon = item.icon;
+      const isActive =
+        pathname === item.href ||
+        (item.href !== "/admin/dashboard" && pathname?.startsWith(item.href));
+
+      return (
+        <Link
+          key={item.href}
+          href={item.href}
+          onClick={onNavigate}
+          title={isCollapsed ? item.name : undefined}
+          className={`group flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+            isActive
+              ? "bg-slate-100/90 text-slate-900 shadow-2xs font-semibold"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+          } ${isCollapsed ? "justify-center px-2" : ""}`}
+        >
+          <Icon
+            className={`w-4 h-4 shrink-0 transition-colors ${
+              isActive ? "text-slate-900" : "text-slate-400 group-hover:text-slate-700"
+            }`}
+          />
+          {!isCollapsed && <span className="flex-1 truncate">{item.name}</span>}
+          {!isCollapsed && item.badge && (
+            <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded-full font-semibold">
+              {item.badge}
+            </span>
+          )}
+        </Link>
+      );
+    })}
+
+    <div className="pt-4 pb-1">
+      <div className={`border-t border-slate-100 ${isCollapsed ? "mx-1" : "mx-2"}`} />
+    </div>
+
+    {SECONDARY_NAV.map((item) => {
+      const Icon = item.icon;
+      const isActive = pathname === item.href;
+
+      return (
+        <Link
+          key={item.name}
+          href={item.href}
+          onClick={onNavigate}
+          title={isCollapsed ? item.name : undefined}
+          className={`group flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+            isActive
+              ? "bg-slate-100 text-slate-900 font-semibold"
+              : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
+          } ${isCollapsed ? "justify-center px-2" : ""}`}
+        >
+          <Icon className="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0" />
+          {!isCollapsed && <span className="flex-1 truncate">{item.name}</span>}
+        </Link>
+      );
+    })}
+  </nav>
+);
+
+const SidebarNavWithPathname: React.FC<{
+  isCollapsed: boolean;
+  onNavigate: () => void;
+}> = ({ isCollapsed, onNavigate }) => {
   const pathname = usePathname();
+  return (
+    <SidebarNavContent isCollapsed={isCollapsed} pathname={pathname} onNavigate={onNavigate} />
+  );
+};
+
+export const Sidebar: React.FC = () => {
   const router = useRouter();
   const isCollapsed = useIsSidebarCollapsed();
   const mobileOpen = useMobileSidebarOpen();
@@ -36,24 +133,12 @@ export const Sidebar: React.FC = () => {
   const user = useAuthUser();
   const logoutMutation = useLogout();
 
-  const mainNav: NavItem[] = [
-    { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
-    { name: "Leads", href: "/admin/leads", icon: Target, badge: "New" },
-    { name: "Customers", href: "/admin/customers", icon: GraduationCap },
-    { name: "Courses", href: "/admin/courses", icon: BookOpen },
-    { name: "Payments", href: "/admin/payments", icon: CreditCard },
-    { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
-  ];
-
-  const secondaryNav: NavItem[] = [
-    { name: "Settings", href: "/admin/settings", icon: Settings },
-    { name: "Help & Feedback", href: "#", icon: HelpCircle },
-  ];
-
   const handleLogout = async () => {
     await logoutMutation.mutateAsync();
     router.replace("/");
   };
+
+  const closeMobile = () => setMobileSidebarOpen(false);
 
   return (
     <>
@@ -61,7 +146,7 @@ export const Sidebar: React.FC = () => {
       {mobileOpen && (
         <div
           className="fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-xs lg:hidden"
-          onClick={() => setMobileSidebarOpen(false)}
+          onClick={closeMobile}
         />
       )}
 
@@ -98,90 +183,45 @@ export const Sidebar: React.FC = () => {
 
             {/* Desktop Collapse Toggle */}
             {!isCollapsed && (
-              <button
+              <Button
+                variant="ghost"
+                size="iconSm"
                 onClick={toggleSidebarCollapse}
                 title="Collapse sidebar"
-                className="hidden lg:flex p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="hidden lg:flex text-slate-400 hover:text-slate-700"
               >
                 <PanelLeftClose className="w-4 h-4" />
-              </button>
+              </Button>
             )}
           </div>
 
           {/* Collapsed Expand Trigger */}
           {isCollapsed && (
             <div className="hidden lg:flex justify-center py-2 border-b border-slate-100">
-              <button
+              <Button
+                variant="ghost"
+                size="iconSm"
                 onClick={toggleSidebarCollapse}
                 title="Expand sidebar"
-                className="p-1.5 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-slate-700"
               >
                 <PanelLeft className="w-4 h-4" />
-              </button>
+              </Button>
             </div>
           )}
 
-          {/* Navigation Links */}
-          <nav className="p-3 space-y-1">
-            {mainNav.map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                pathname === item.href ||
-                (item.href !== "/admin/dashboard" && pathname?.startsWith(item.href));
-
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileSidebarOpen(false)}
-                  title={isCollapsed ? item.name : undefined}
-                  className={`group flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-                    isActive
-                      ? "bg-slate-100/90 text-slate-900 shadow-2xs font-semibold"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                  } ${isCollapsed ? "justify-center px-2" : ""}`}
-                >
-                  <Icon
-                    className={`w-4 h-4 shrink-0 transition-colors ${
-                      isActive ? "text-slate-900" : "text-slate-400 group-hover:text-slate-700"
-                    }`}
-                  />
-                  {!isCollapsed && <span className="flex-1 truncate">{item.name}</span>}
-                  {!isCollapsed && item.badge && (
-                    <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded-full font-semibold">
-                      {item.badge}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-
-            <div className="pt-4 pb-1">
-              <div className={`border-t border-slate-100 ${isCollapsed ? "mx-1" : "mx-2"}`} />
-            </div>
-
-            {secondaryNav.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href;
-
-              return (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  onClick={() => setMobileSidebarOpen(false)}
-                  title={isCollapsed ? item.name : undefined}
-                  className={`group flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-                    isActive
-                      ? "bg-slate-100 text-slate-900 font-semibold"
-                      : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
-                  } ${isCollapsed ? "justify-center px-2" : ""}`}
-                >
-                  <Icon className="w-4 h-4 text-slate-400 group-hover:text-slate-600 shrink-0" />
-                  {!isCollapsed && <span className="flex-1 truncate">{item.name}</span>}
-                </Link>
-              );
-            })}
-          </nav>
+          {/* Navigation Links wrapped in Suspense so usePathname never blocks dynamic route prerendering */}
+          <Suspense
+            fallback={
+              <SidebarNavContent
+                isCollapsed={isCollapsed}
+                pathname={null}
+                onNavigate={closeMobile}
+              />
+            }
+          >
+            <SidebarNavWithPathname isCollapsed={isCollapsed} onNavigate={closeMobile} />
+          </Suspense>
         </div>
 
         {/* Bottom Section */}
@@ -213,13 +253,9 @@ export const Sidebar: React.FC = () => {
             </div>
 
             {!isCollapsed && (
-              <button
-                onClick={handleLogout}
-                title="Sign out"
-                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors cursor-pointer"
-              >
+              <Button variant="ghostDanger" size="iconSm" onClick={handleLogout} title="Sign out">
                 <LogOut className="w-4 h-4" />
-              </button>
+              </Button>
             )}
           </div>
         </div>

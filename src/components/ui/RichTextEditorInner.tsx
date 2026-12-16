@@ -22,6 +22,7 @@ import {
   Redo2,
   Code,
 } from "lucide-react";
+import { Button } from "./Button";
 
 export interface RichTextEditorProps {
   value: string;
@@ -107,204 +108,157 @@ export const RichTextEditorInner: React.FC<RichTextEditorProps> = ({ value, onCh
       {/* Rich Text Toolbar */}
       <div className="bg-slate-50/90 border-b border-slate-200 p-2 flex flex-wrap items-center gap-1 text-slate-700 select-none">
         {/* Text Styles */}
-        <button
-          type="button"
+        <Button
+          variant={editor.isActive("bold") ? "primary" : "ghost"}
+          size="iconSm"
           onClick={() => editor.chain().focus().toggleBold().run()}
           title="Bold (Ctrl+B)"
-          className={`p-1.5 rounded transition-colors cursor-pointer ${
-            editor.isActive("bold")
-              ? "bg-slate-900 text-white font-bold"
-              : "hover:bg-slate-200/70 text-slate-700"
-          }`}
         >
           <Bold className="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant={editor.isActive("italic") ? "primary" : "ghost"}
+          size="iconSm"
           onClick={() => editor.chain().focus().toggleItalic().run()}
           title="Italic (Ctrl+I)"
-          className={`p-1.5 rounded transition-colors cursor-pointer ${
-            editor.isActive("italic")
-              ? "bg-slate-900 text-white"
-              : "hover:bg-slate-200/70 text-slate-700"
-          }`}
         >
           <Italic className="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant={editor.isActive("underline") ? "primary" : "ghost"}
+          size="iconSm"
           onClick={() => editor.chain().focus().toggleUnderline().run()}
           title="Underline (Ctrl+U)"
-          className={`p-1.5 rounded transition-colors cursor-pointer ${
-            editor.isActive("underline")
-              ? "bg-slate-900 text-white"
-              : "hover:bg-slate-200/70 text-slate-700"
-          }`}
         >
           <UnderlineIcon className="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant={editor.isActive("strike") ? "primary" : "ghost"}
+          size="iconSm"
           onClick={() => editor.chain().focus().toggleStrike().run()}
           title="Strikethrough"
-          className={`p-1.5 rounded transition-colors cursor-pointer ${
-            editor.isActive("strike")
-              ? "bg-slate-900 text-white"
-              : "hover:bg-slate-200/70 text-slate-700"
-          }`}
         >
           <Strikethrough className="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
         <div className="h-4 w-px bg-slate-300 mx-1" />
 
         {/* Headings */}
-        <button
-          type="button"
+        <Button
+          variant={editor.isActive("heading", { level: 1 }) ? "primary" : "ghost"}
+          size="iconSm"
           onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
           title="Heading 1"
-          className={`p-1.5 rounded transition-colors cursor-pointer ${
-            editor.isActive("heading", { level: 1 })
-              ? "bg-slate-900 text-white"
-              : "hover:bg-slate-200/70 text-slate-700"
-          }`}
         >
           <Heading1 className="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant={editor.isActive("heading", { level: 2 }) ? "primary" : "ghost"}
+          size="iconSm"
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           title="Heading 2"
-          className={`p-1.5 rounded transition-colors cursor-pointer ${
-            editor.isActive("heading", { level: 2 })
-              ? "bg-slate-900 text-white"
-              : "hover:bg-slate-200/70 text-slate-700"
-          }`}
         >
           <Heading2 className="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant={editor.isActive("heading", { level: 3 }) ? "primary" : "ghost"}
+          size="iconSm"
           onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
           title="Heading 3"
-          className={`p-1.5 rounded transition-colors cursor-pointer ${
-            editor.isActive("heading", { level: 3 })
-              ? "bg-slate-900 text-white"
-              : "hover:bg-slate-200/70 text-slate-700"
-          }`}
         >
           <Heading3 className="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
         <div className="h-4 w-px bg-slate-300 mx-1" />
 
         {/* Lists */}
-        <button
-          type="button"
+        <Button
+          variant={editor.isActive("bulletList") ? "primary" : "ghost"}
+          size="iconSm"
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           title="Bullet List"
-          className={`p-1.5 rounded transition-colors cursor-pointer ${
-            editor.isActive("bulletList")
-              ? "bg-slate-900 text-white"
-              : "hover:bg-slate-200/70 text-slate-700"
-          }`}
         >
           <List className="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant={editor.isActive("orderedList") ? "primary" : "ghost"}
+          size="iconSm"
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           title="Numbered List"
-          className={`p-1.5 rounded transition-colors cursor-pointer ${
-            editor.isActive("orderedList")
-              ? "bg-slate-900 text-white"
-              : "hover:bg-slate-200/70 text-slate-700"
-          }`}
         >
           <ListOrdered className="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant={editor.isActive("blockquote") ? "primary" : "ghost"}
+          size="iconSm"
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
           title="Blockquote"
-          className={`p-1.5 rounded transition-colors cursor-pointer ${
-            editor.isActive("blockquote")
-              ? "bg-slate-900 text-white"
-              : "hover:bg-slate-200/70 text-slate-700"
-          }`}
         >
           <Quote className="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant={editor.isActive("codeBlock") ? "primary" : "ghost"}
+          size="iconSm"
           onClick={() => editor.chain().focus().toggleCodeBlock().run()}
           title="Code Block"
-          className={`p-1.5 rounded transition-colors cursor-pointer ${
-            editor.isActive("codeBlock")
-              ? "bg-slate-900 text-white"
-              : "hover:bg-slate-200/70 text-slate-700"
-          }`}
         >
           <Code className="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
         <div className="h-4 w-px bg-slate-300 mx-1" />
 
         {/* Links */}
-        <button
-          type="button"
+        <Button
+          variant={editor.isActive("link") ? "primary" : "ghost"}
+          size="iconSm"
           onClick={openLinkModal}
           title="Add Link"
-          className={`p-1.5 rounded transition-colors cursor-pointer ${
-            editor.isActive("link")
-              ? "bg-slate-900 text-white"
-              : "hover:bg-slate-200/70 text-slate-700"
-          }`}
         >
           <LinkIcon className="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
         {editor.isActive("link") && (
-          <button
-            type="button"
+          <Button
+            variant="ghostDanger"
+            size="iconSm"
             onClick={() => editor.chain().focus().unsetLink().run()}
             title="Remove Link"
-            className="p-1.5 rounded hover:bg-slate-200/70 text-rose-600 transition-colors cursor-pointer"
+            className="text-rose-600"
           >
             <Unlink className="w-3.5 h-3.5" />
-          </button>
+          </Button>
         )}
 
         <div className="h-4 w-px bg-slate-300 mx-1" />
 
         {/* Undo / Redo */}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="iconSm"
           onClick={() => editor.chain().focus().undo().run()}
           disabled={!editor.can().undo()}
           title="Undo"
-          className="p-1.5 rounded hover:bg-slate-200/70 disabled:opacity-30 disabled:hover:bg-transparent text-slate-700 transition-colors cursor-pointer"
         >
           <Undo2 className="w-3.5 h-3.5" />
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="iconSm"
           onClick={() => editor.chain().focus().redo().run()}
           disabled={!editor.can().redo()}
           title="Redo"
-          className="p-1.5 rounded hover:bg-slate-200/70 disabled:opacity-30 disabled:hover:bg-transparent text-slate-700 transition-colors cursor-pointer"
         >
           <Redo2 className="w-3.5 h-3.5" />
-        </button>
+        </Button>
       </div>
 
       {/* Inline Link Input Popup */}
@@ -326,20 +280,12 @@ export const RichTextEditorInner: React.FC<RichTextEditorProps> = ({ value, onCh
             className="flex-1 bg-white border border-slate-300 rounded px-2.5 py-1 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
             autoFocus
           />
-          <button
-            type="button"
-            onClick={setLink}
-            className="px-3 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-semibold cursor-pointer"
-          >
+          <Button variant="primary" size="xs" onClick={setLink}>
             Apply
-          </button>
-          <button
-            type="button"
-            onClick={() => setLinkInputVisible(false)}
-            className="px-2.5 py-1 text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
-          >
+          </Button>
+          <Button variant="ghost" size="xs" onClick={() => setLinkInputVisible(false)}>
             Cancel
-          </button>
+          </Button>
         </div>
       )}
 

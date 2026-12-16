@@ -237,12 +237,15 @@ export default function PaymentsPage() {
                 </TableCell>
                 <TableCell className="text-slate-500 text-xs">{tx.date}</TableCell>
                 <TableCell className="text-right">
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="iconSm"
                     title="Download Receipt"
-                    className="text-slate-400 hover:text-slate-700 p-1.5 rounded hover:bg-slate-100 transition-colors cursor-pointer"
+                    aria-label={`Download receipt for ${tx.invoice}`}
+                    className="text-slate-400 hover:text-slate-700"
                   >
                     <Download className="w-3.5 h-3.5" />
-                  </button>
+                  </Button>
                 </TableCell>
               </TableRow>
             ))

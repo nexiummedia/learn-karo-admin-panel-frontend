@@ -1,6 +1,7 @@
 import React from "react";
 import { MoreVertical, Shield } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import {
   Table,
   TableHeader,
@@ -102,9 +103,14 @@ export default function UserManagementPage() {
               </TableCell>
               <TableCell className="text-slate-500 text-xs">{item.lastLogin}</TableCell>
               <TableCell className="text-right">
-                <button className="text-slate-400 hover:text-slate-700 p-1 rounded cursor-pointer">
+                <Button
+                  variant="ghost"
+                  size="iconSm"
+                  aria-label={`Actions for ${item.name}`}
+                  className="text-slate-400 hover:text-slate-700"
+                >
                   <MoreVertical className="w-4 h-4" />
-                </button>
+                </Button>
               </TableCell>
             </TableRow>
           ))}

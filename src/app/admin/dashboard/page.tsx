@@ -6,6 +6,7 @@ import { Sparkles, ChevronRight, MoreVertical } from "lucide-react";
 import { StatCard } from "@/components/ui/StatCard";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import {
   Table,
   TableHeader,
@@ -134,7 +135,7 @@ export default function AdminDashboardPage() {
         />
 
         {/* Explore Card / Action Card (matching right-most card in screenshot) */}
-        <div className="bg-white border border-slate-200/90 rounded-xl p-5 shadow-2xs hover:shadow-xs transition-shadow flex flex-col justify-between">
+        <Card hoverable className="flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-1.5 text-slate-900 font-semibold text-xs">
               <Sparkles className="w-4 h-4 text-slate-900" />
@@ -147,22 +148,23 @@ export default function AdminDashboardPage() {
           </div>
           <div className="mt-4">
             <Link href="/admin/analytics">
-              <button
-                type="button"
-                className="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium py-2 px-3 rounded-lg transition-colors flex items-center justify-center gap-1 cursor-pointer"
+              <Button
+                variant="primary"
+                size="sm"
+                fullWidth
+                rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
               >
-                <span>Get insights</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
+                Get insights
+              </Button>
             </Link>
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Layered Area Chart */}
-        <div className="lg:col-span-2 bg-white border border-slate-200/90 rounded-xl p-5 shadow-2xs">
+        <Card className="lg:col-span-2">
           <div className="flex items-start justify-between pb-4">
             <div>
               <div className="flex items-center gap-2">
@@ -222,10 +224,10 @@ export default function AdminDashboardPage() {
               <span>Nov 30</span>
             </div>
           </div>
-        </div>
+        </Card>
 
         {/* Stacked Bar Chart */}
-        <div className="bg-white border border-slate-200/90 rounded-xl p-5 shadow-2xs flex flex-col justify-between">
+        <Card className="flex flex-col justify-between">
           <div>
             <div className="flex items-start justify-between pb-2">
               <div>
@@ -271,7 +273,7 @@ export default function AdminDashboardPage() {
               <span className="w-2.5 h-2.5 bg-sky-200 rounded-xs" /> Resources
             </span>
           </div>
-        </div>
+        </Card>
       </div>
 
       {/* Details Table */}
@@ -346,9 +348,14 @@ export default function AdminDashboardPage() {
                 </TableCell>
                 <TableCell className="text-slate-500">{item.enrolledAt}</TableCell>
                 <TableCell className="text-right">
-                  <button className="text-slate-400 hover:text-slate-700 p-1 rounded cursor-pointer">
+                  <Button
+                    variant="ghost"
+                    size="iconSm"
+                    aria-label={`Actions for ${item.name}`}
+                    className="text-slate-400 hover:text-slate-700"
+                  >
                     <MoreVertical className="w-4 h-4" />
-                  </button>
+                  </Button>
                 </TableCell>
               </TableRow>
             ))}

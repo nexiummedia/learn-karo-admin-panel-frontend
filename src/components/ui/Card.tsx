@@ -2,18 +2,34 @@ import React from "react";
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   hoverable?: boolean;
+  padding?: "none" | "sm" | "md" | "lg";
+  rounded?: "xl" | "2xl";
 }
 
 export const Card: React.FC<CardProps> = ({
   className = "",
   hoverable = false,
+  padding = "md",
+  rounded = "xl",
   children,
   ...props
 }) => {
+  const paddingStyles = {
+    none: "p-0 overflow-hidden",
+    sm: "p-4",
+    md: "p-5",
+    lg: "p-6 sm:p-8",
+  };
+
+  const roundedStyles = {
+    xl: "rounded-xl",
+    "2xl": "rounded-2xl",
+  };
+
   return (
     <div
-      className={`bg-white border border-slate-200/90 rounded-xl p-5 shadow-xs ${
-        hoverable ? "transition-all hover:border-slate-300 hover:shadow-sm" : ""
+      className={`bg-white border border-slate-200/90 ${roundedStyles[rounded]} ${paddingStyles[padding]} shadow-2xs ${
+        hoverable ? "transition-all duration-200 hover:border-slate-300/90 hover:shadow-md" : ""
       } ${className}`}
       {...props}
     >

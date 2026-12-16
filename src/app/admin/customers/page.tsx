@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { Button } from "@/components/ui/Button";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Select } from "@/components/ui/Select";
 import { Badge } from "@/components/ui/Badge";
@@ -209,9 +210,14 @@ export default function CustomersPage() {
                 </TableCell>
                 <TableCell className="text-slate-500 text-xs">{c.joinedDate}</TableCell>
                 <TableCell className="text-right">
-                  <button className="text-slate-400 hover:text-slate-700 p-1 rounded cursor-pointer">
+                  <Button
+                    variant="ghost"
+                    size="iconSm"
+                    aria-label={`Actions for ${c.name}`}
+                    className="text-slate-400 hover:text-slate-700"
+                  >
                     <MoreVertical className="w-4 h-4" />
-                  </button>
+                  </Button>
                 </TableCell>
               </TableRow>
             ))

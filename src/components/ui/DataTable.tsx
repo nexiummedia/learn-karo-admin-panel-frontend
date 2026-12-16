@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import { ChevronLeft, ChevronRight, ArrowUpDown, ArrowUp, ArrowDown, Search } from "lucide-react";
+import { Button } from "./Button";
 
 export interface ColumnDef<T> {
   key: string;
@@ -353,14 +354,15 @@ export function DataTable<T extends Record<string, unknown>>({
           </div>
 
           <div className="flex items-center gap-1.5">
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={activePage <= 1}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              leftIcon={<ChevronLeft className="w-3.5 h-3.5" />}
             >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              <span>Previous</span>
-            </button>
+              Previous
+            </Button>
 
             <div className="flex items-center gap-1">
               {getPageNumbers().map((num, idx) =>
@@ -369,29 +371,28 @@ export function DataTable<T extends Record<string, unknown>>({
                     ...
                   </span>
                 ) : (
-                  <button
+                  <Button
                     key={`page-${num}`}
+                    variant={activePage === num ? "primary" : "secondary"}
+                    size="xs"
                     onClick={() => setCurrentPage(Number(num))}
-                    className={`w-7 h-7 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
-                      activePage === num
-                        ? "bg-slate-900 text-white font-semibold shadow-2xs"
-                        : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                    }`}
+                    className="w-7 h-7 px-0!"
                   >
                     {num}
-                  </button>
+                  </Button>
                 )
               )}
             </div>
 
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={activePage >= totalPages}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              rightIcon={<ChevronRight className="w-3.5 h-3.5" />}
             >
-              <span>Next</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+              Next
+            </Button>
           </div>
         </div>
       )}

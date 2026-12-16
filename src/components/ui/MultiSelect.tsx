@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { Check, ChevronDown, X } from "lucide-react";
+import { Button } from "./Button";
 
 export interface MultiSelectOption {
   value: string;
@@ -100,13 +101,15 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                     className="inline-flex items-center gap-1 bg-slate-100 text-slate-800 text-xs px-2 py-0.5 rounded border border-slate-200/80 font-medium"
                   >
                     <span>{opt?.label || val}</span>
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="iconSm"
                       onClick={(e) => removeItem(val, e)}
-                      className="text-slate-400 hover:text-slate-700 rounded-full cursor-pointer"
+                      aria-label={`Remove ${opt?.label || val}`}
+                      className="text-slate-400 hover:text-slate-700 rounded-full p-0.5!"
                     >
                       <X className="w-3 h-3" />
-                    </button>
+                    </Button>
                   </span>
                 );
               })

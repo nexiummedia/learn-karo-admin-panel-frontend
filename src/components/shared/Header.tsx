@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { Suspense, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Menu, Bell, Calendar, ChevronRight } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { useUiActions } from "@/stores/useUiStore";
 
@@ -20,36 +21,44 @@ function useCurrentFormattedDate() {
   );
 }
 
-export const Header: React.FC = () => {
+const HeaderBreadcrumb: React.FC = () => {
   const pathname = usePathname();
-  const { toggleMobileSidebar } = useUiActions();
-  const [searchValue, setSearchValue] = useState("");
-  const [hasNotifications, setHasNotifications] = useState(true);
-  const currentDateFormatted = useCurrentFormattedDate();
 
-  // Dynamic breadcrumb generation
   const getBreadcrumbTitle = () => {
     if (!pathname || pathname === "/admin/dashboard") return "Overview";
     const segment = pathname.split("/").pop() || "Dashboard";
     return segment.charAt(0).toUpperCase() + segment.slice(1);
   };
 
+  return <span className="text-slate-900 font-semibold">{getBreadcrumbTitle()}</span>;
+};
+
+export const Header: React.FC = () => {
+  const { toggleMobileSidebar } = useUiActions();
+  const [searchValue, setSearchValue] = useState("");
+  const [hasNotifications, setHasNotifications] = useState(true);
+  const currentDateFormatted = useCurrentFormattedDate();
+
   return (
     <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4 sm:px-6 lg:px-8 flex items-center justify-between">
       {/* Left: Mobile Toggle & Breadcrumbs */}
       <div className="flex items-center gap-3">
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={toggleMobileSidebar}
-          className="lg:hidden p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+          className="lg:hidden text-slate-500 hover:text-slate-900"
           aria-label="Toggle mobile menu"
         >
           <Menu className="w-5 h-5" />
-        </button>
+        </Button>
 
         <nav className="flex items-center gap-2 text-xs text-slate-500 font-medium">
           <span className="hover:text-slate-700 transition-colors">Dashboard</span>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-          <span className="text-slate-900 font-semibold">{getBreadcrumbTitle()}</span>
+          <Suspense fallback={<span className="text-slate-900 font-semibold">Dashboard</span>}>
+            <HeaderBreadcrumb />
+          </Suspense>
         </nav>
       </div>
 
@@ -66,7 +75,7 @@ export const Header: React.FC = () => {
           />
         </div>
 
-        {/* Date Pill (matching the screenshot) */}
+        {/* Date Pill */}
         <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-slate-50 border border-slate-200/90 rounded-lg text-xs font-medium text-slate-700">
           <Calendar className="w-3.5 h-3.5 text-slate-500" />
           <span>{currentDateFormatted}</span>
@@ -74,16 +83,18 @@ export const Header: React.FC = () => {
 
         {/* Notification Bell */}
         <div className="relative">
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={() => setHasNotifications(false)}
             title="Notifications"
-            className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer relative"
+            className="text-slate-500 hover:text-slate-900 relative"
           >
             <Bell className="w-4 h-4" />
             {hasNotifications && (
               <span className="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white" />
             )}
-          </button>
+          </Button>
         </div>
       </div>
     </header>

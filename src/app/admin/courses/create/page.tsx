@@ -18,6 +18,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { Select } from "@/components/ui/Select";
 import { Badge } from "@/components/ui/Badge";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
@@ -177,14 +178,13 @@ export default function CreateCoursePage() {
   return (
     <div className="w-full space-y-6">
       {/* Top Header with Embedded Back Button & Step Indicators */}
-      <div className="bg-white border border-slate-200/90 rounded-xl p-4 sm:p-5 shadow-2xs">
+      <Card padding="sm" className="sm:p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <Link
-              href="/admin/courses"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
+            <Link href="/admin/courses">
+              <Button variant="secondary" size="sm" aria-label="Back to courses">
+                <ArrowLeft className="w-3.5 h-3.5" />
+              </Button>
             </Link>
             <div className="h-4 w-px bg-slate-200" />
             <div>
@@ -223,7 +223,7 @@ export default function CreateCoursePage() {
             </span>
           </div>
         </div>
-      </div>
+      </Card>
 
       {isSuccess && (
         <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-3 animate-in fade-in">
@@ -245,7 +245,7 @@ export default function CreateCoursePage() {
 
       {/* STEP 1: PAGE DETAILS */}
       {currentStep === 1 && (
-        <div className="bg-white border border-slate-200/90 rounded-xl p-6 sm:p-8 shadow-2xs space-y-7">
+        <Card padding="lg" className="space-y-7">
           <div>
             <h2 className="text-lg font-bold text-slate-900 tracking-tight">
               Tell us about your Course
@@ -470,12 +470,12 @@ export default function CreateCoursePage() {
               <p className="text-[11px] font-medium text-rose-600 mt-1">{formErrors.category}</p>
             )}
           </div>
-        </div>
+        </Card>
       )}
 
       {/* STEP 2: PRICING & ACCESS */}
       {currentStep === 2 && (
-        <div className="bg-white border border-slate-200/90 rounded-xl p-6 sm:p-8 shadow-2xs space-y-7">
+        <Card padding="lg" className="space-y-7">
           <div>
             <h2 className="text-lg font-bold text-slate-900 tracking-tight">
               Pricing & Access Model
@@ -713,12 +713,12 @@ export default function CreateCoursePage() {
               </div>
             )}
           </div>
-        </div>
+        </Card>
       )}
 
       {/* STEP 3: REVIEW & PUBLISH */}
       {currentStep === 3 && (
-        <div className="bg-white border border-slate-200/90 rounded-xl p-6 sm:p-8 shadow-2xs space-y-7">
+        <Card padding="lg" className="space-y-7">
           <div>
             <h2 className="text-lg font-bold text-slate-900 tracking-tight">
               Review & Publish Status
@@ -875,7 +875,7 @@ export default function CreateCoursePage() {
               </div>
             </div>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Action Buttons Placed DIRECTLY AFTER THE CARD */}

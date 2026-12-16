@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
 import { isApiError } from "@/services/api";
 import { useAuth, useSendOtp, useVerifyLogin } from "@/features/auth/hooks";
 import { normalizePhone, sendOtpSchema, verifyLoginSchema } from "@/features/auth/schemas";
@@ -16,7 +18,7 @@ export default function LoginPage() {
   const verifyLoginMutation = useVerifyLogin();
 
   const [step, setStep] = useState<LoginStep>("phone");
-  const [phone, setPhone] = useState("9304138016");
+  const [phone, setPhone] = useState("9021345678");
   const [otp, setOtp] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
@@ -127,7 +129,7 @@ export default function LoginPage() {
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-white px-4 text-neutral-900">
-      <div className="w-full max-w-sm p-8 rounded-xl border border-neutral-200/80 shadow-2xs">
+      <Card padding="lg" className="w-full max-w-sm border-neutral-200/80">
         <div className="mb-6">
           <div className="w-9 h-9 rounded-lg bg-neutral-900 text-white flex items-center justify-center font-bold text-xs mb-4">
             LK
@@ -183,13 +185,16 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <button
+            <Button
               type="submit"
-              disabled={isLoading}
-              className="w-full mt-2 py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+              variant="primary"
+              size="md"
+              fullWidth
+              isLoading={sendOtpMutation.isPending}
+              className="mt-2"
             >
               {sendOtpMutation.isPending ? "Sending OTP..." : "Send OTP"}
-            </button>
+            </Button>
           </form>
         ) : (
           <form onSubmit={handleVerifyLogin} className="space-y-4">
@@ -198,14 +203,14 @@ export default function LoginPage() {
                 <label htmlFor="otp" className="block text-xs font-medium text-neutral-700">
                   One-Time Password (OTP)
                 </label>
-                <button
-                  type="button"
+                <Button
+                  variant="link"
                   onClick={handleChangePhone}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-500 hover:text-neutral-900 cursor-pointer"
+                  leftIcon={<ArrowLeft className="w-3 h-3" />}
+                  className="text-[11px]"
                 >
-                  <ArrowLeft className="w-3 h-3" />
                   Change number
-                </button>
+                </Button>
               </div>
               <div className="relative">
                 <ShieldCheck className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -229,38 +234,35 @@ export default function LoginPage() {
                   <span>
                     Test OTP: <strong className="font-mono text-neutral-900">{devOtpHint}</strong>
                   </span>
-                  <button
-                    type="button"
+                  <Button
+                    variant="link"
                     onClick={() => handleOtpChange(devOtpHint)}
-                    className="font-semibold text-neutral-900 hover:underline cursor-pointer"
+                    className="font-semibold text-neutral-900"
                   >
                     Fill & Verify
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
 
-            <button
+            <Button
               type="submit"
-              disabled={isLoading}
-              className="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+              variant="primary"
+              size="md"
+              fullWidth
+              isLoading={verifyLoginMutation.isPending}
             >
               {verifyLoginMutation.isPending ? "Verifying..." : "Verify & Sign In"}
-            </button>
+            </Button>
 
             <div className="text-center pt-1">
-              <button
-                type="button"
-                disabled={isLoading}
-                onClick={() => handleSendOtp()}
-                className="text-xs font-medium text-neutral-500 hover:text-neutral-900 disabled:opacity-50 cursor-pointer"
-              >
+              <Button variant="link" disabled={isLoading} onClick={() => handleSendOtp()}>
                 {sendOtpMutation.isPending ? "Resending OTP..." : "Resend OTP"}
-              </button>
+              </Button>
             </div>
           </form>
         )}
-      </div>
+      </Card>
     </main>
   );
 }

@@ -233,9 +233,14 @@ export default function LeadsPage() {
                 </TableCell>
                 <TableCell className="text-slate-500 text-xs">{lead.date}</TableCell>
                 <TableCell className="text-right">
-                  <button className="text-slate-400 hover:text-slate-700 p-1 rounded cursor-pointer">
+                  <Button
+                    variant="ghost"
+                    size="iconSm"
+                    aria-label={`Actions for ${lead.name}`}
+                    className="text-slate-400 hover:text-slate-700"
+                  >
                     <MoreVertical className="w-4 h-4" />
-                  </button>
+                  </Button>
                 </TableCell>
               </TableRow>
             ))

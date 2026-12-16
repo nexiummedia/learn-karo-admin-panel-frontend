@@ -10,3 +10,4 @@ export * from "./DataTable";
 export * from "./Modal";
 export * from "./StatCard";
 export * from "./RichTextEditor";
+export * from "./Switch";

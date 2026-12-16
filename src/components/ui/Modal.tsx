@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { X } from "lucide-react";
+import { Button } from "./Button";
 
 export interface ModalProps {
   isOpen: boolean;
@@ -62,12 +63,15 @@ export const Modal: React.FC<ModalProps> = ({
             <h3 className="text-base font-semibold text-slate-900">{title}</h3>
             {description && <p className="text-xs text-slate-500 mt-0.5">{description}</p>}
           </div>
-          <button
+          <Button
+            variant="ghost"
+            size="iconSm"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 rounded-lg p-1 hover:bg-slate-100 transition-colors cursor-pointer"
+            aria-label="Close modal"
+            className="text-slate-400 hover:text-slate-600"
           >
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
 
         <div className="p-6 max-h-[80vh] overflow-y-auto">{children}</div>
