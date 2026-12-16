@@ -4,8 +4,16 @@ import type {
   CourseApiItem,
   CourseListResponse,
   CourseStatus,
+  LessonApiItem,
+  LessonStreamResponse,
+  LessonType,
+  LessonVideoStatus,
   NormalizedCourse,
+  NormalizedLesson,
+  NormalizedSection,
   PricingType,
+  SectionApiItem,
+  SectionListResponse,
 } from "../types/course.types";
 
 /**
@@ -225,13 +233,17 @@ export function normalizeApiCourse(raw: CourseApiItem, index = 0): NormalizedCou
 
   return {
     id: String(unwrapped.id ?? `course-${index}`),
+    slug: pickString(record, ["slug"]),
     title,
     subheading,
     description,
     descriptionHtml,
     coverImage,
     videoLink,
+    categoryId:
+      pickString(record, ["category_id"]) ?? (categoryObj ? pickString(categoryObj, ["id"]) : null),
     category,
+    instructorId: pickString(record, ["instructor_id"]),
     instructor,
     currency,
     language,
@@ -243,9 +255,181 @@ export function normalizeApiCourse(raw: CourseApiItem, index = 0): NormalizedCou
     accessType,
     accessDurationDays,
     status: resolveCourseStatus(unwrapped),
-    studentsCount: toNumber(record.students_count ?? record.enrollments_count ?? 0),
-    lessonsCount: toNumber(record.lessons_count ?? record.chapters_count ?? 0),
+    isFeatured: Boolean(record.is_featured),
+    avgRating:
+      record.avg_rating !== undefined && record.avg_rating !== null
+        ? toNumber(record.avg_rating, 0)
+        : null,
+    studentsCount: toNumber(
+      record.total_enrollments ?? record.enrollments_count ?? record.students_count ?? 0
+    ),
+    lessonsCount: toNumber(
+      record.total_lessons ?? record.lessons_count ?? record.chapters_count ?? 0
+    ),
+    totalDurationSec: Math.max(0, toNumber(record.total_duration_sec ?? record.duration_sec ?? 0)),
+    publishedAt: pickString(record, ["published_at"]),
     createdAt: pickString(record, ["created_at"]),
     updatedAt: pickString(record, ["updated_at"]),
   };
+}
+
+const VALID_LESSON_TYPES: ReadonlySet<LessonType> = new Set([
+  "video",
+  "article",
+  "quiz",
+  "assignment",
+  "live_session",
+]);
+
+const VALID_VIDEO_STATUSES: ReadonlySet<LessonVideoStatus> = new Set([
+  "pending",
+  "uploading",
+  "processing",
+  "ready",
+  "failed",
+]);
+
+/**
+ * Formats a duration in seconds into a compact human-readable label (e.g. "4m 30s").
+ */
+export function formatDurationSeconds(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds || 0));
+  if (safe === 0) return "0s";
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  if (minutes > 0) return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
+  return `${seconds}s`;
+}
+
+/**
+ * Extracts raw section objects from varying backend list response envelopes.
+ */
+export function extractSectionsFromResponse(
+  response?: SectionListResponse | null
+): SectionApiItem[] {
+  if (!response) return [];
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response.sections)) return response.sections;
+  if (Array.isArray(response.items)) return response.items;
+  if (Array.isArray(response.data)) return response.data;
+  return [];
+}
+
+/**
+ * Normalizes a backend lesson payload into a consistent UI model.
+ */
+export function normalizeApiLesson(
+  raw: LessonApiItem,
+  sectionId: string,
+  index = 0
+): NormalizedLesson {
+  const record = raw as Record<string, unknown>;
+  const rawType = typeof raw.type === "string" ? raw.type.toLowerCase() : "video";
+  const type: LessonType = VALID_LESSON_TYPES.has(rawType as LessonType)
+    ? (rawType as LessonType)
+    : "video";
+
+  const rawVideoStatus = pickString(record, ["video_status", "status"])?.toLowerCase() ?? null;
+  const videoStatus: LessonVideoStatus | null =
+    rawVideoStatus && VALID_VIDEO_STATUSES.has(rawVideoStatus as LessonVideoStatus)
+      ? (rawVideoStatus as LessonVideoStatus)
+      : null;
+
+  const quizData =
+    typeof raw.quiz_data === "object" && raw.quiz_data !== null && !Array.isArray(raw.quiz_data)
+      ? raw.quiz_data
+      : null;
+
+  return {
+    id: String(raw.id ?? `lesson-${index}`),
+    sectionId: String(raw.section_id ?? sectionId),
+    title: pickString(record, ["title"]) ?? "Untitled Lesson",
+    type,
+    sortOrder: toNumber(raw.sort_order, index),
+    contentText: typeof raw.content_text === "string" ? raw.content_text : "",
+    durationSec: Math.max(0, toNumber(raw.duration_sec, 0)),
+    videoUrl: pickString(record, ["video_url"]),
+    videoKey: pickString(record, ["video_key"]),
+    thumbnailUrl: pickString(record, ["thumbnail_url"]),
+    isFreePreview: Boolean(raw.is_free_preview),
+    isPublished: Boolean(raw.is_published),
+    videoStatus,
+    quizData,
+    createdAt: pickString(record, ["created_at"]),
+    updatedAt: pickString(record, ["updated_at"]),
+  };
+}
+
+/**
+ * Normalizes and sorts backend sections and their nested lessons.
+ */
+export function normalizeApiSections(
+  response?: SectionListResponse | null,
+  courseId = ""
+): NormalizedSection[] {
+  const rawSections = extractSectionsFromResponse(response);
+
+  return rawSections
+    .map((sec, idx) => {
+      const record = sec as Record<string, unknown>;
+      const secId = String(sec.id ?? `section-${idx}`);
+      const rawLessons = Array.isArray(sec.lessons)
+        ? sec.lessons
+        : Array.isArray(sec.items)
+          ? sec.items
+          : [];
+
+      const lessons = rawLessons
+        .map((lesson, lIdx) => normalizeApiLesson(lesson, secId, lIdx))
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+
+      return {
+        id: secId,
+        courseId: String(sec.course_id ?? courseId),
+        title: pickString(record, ["title"]) ?? "Untitled Section",
+        description: typeof sec.description === "string" ? sec.description : "",
+        sortOrder: toNumber(sec.sort_order, idx),
+        isFree: Boolean(sec.is_free),
+        lessons,
+        createdAt: pickString(record, ["created_at"]),
+        updatedAt: pickString(record, ["updated_at"]),
+      };
+    })
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+/**
+ * Extracts a playable stream or embed URL from varying backend stream response payloads.
+ */
+export function extractStreamUrl(response?: LessonStreamResponse | null): string | null {
+  if (!response) return null;
+  if (typeof response === "string") {
+    return response.trim() || null;
+  }
+
+  const record = response as Record<string, unknown>;
+  const direct = pickString(record, [
+    "stream_url",
+    "embed_url",
+    "hls_url",
+    "playback_url",
+    "video_url",
+    "url",
+  ]);
+  if (direct) return direct;
+
+  if (typeof record.data === "object" && record.data !== null) {
+    return pickString(record.data as Record<string, unknown>, [
+      "stream_url",
+      "embed_url",
+      "hls_url",
+      "playback_url",
+      "video_url",
+      "url",
+    ]);
+  }
+
+  return null;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { forwardRef } from "react";
+import React, { forwardRef, useId } from "react";
 import { Loader2 } from "lucide-react";
 
 export interface SwitchProps extends Omit<
@@ -32,10 +32,8 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
     ref
   ) => {
     const isDisabled = Boolean(disabled || isLoading);
-    const derivedLabel = label || onLabel || offLabel;
-    const inputId =
-      id ||
-      (derivedLabel ? `switch-${derivedLabel.toLowerCase().replace(/\s+/g, "-")}` : undefined);
+    const generatedId = useId();
+    const inputId = id || generatedId;
 
     return (
       <label

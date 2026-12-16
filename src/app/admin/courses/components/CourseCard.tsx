@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { NormalizedCourse } from "../types/course.types";
-import { formatCourseDate, formatCurrency } from "../utils/course.utils";
+import { formatCourseDate, formatCurrency, formatDurationSeconds } from "../utils/course.utils";
 
 export interface CourseCardProps {
   course: NormalizedCourse;
@@ -109,7 +109,16 @@ export const CourseCard: React.FC<CourseCardProps> = ({
             {course.lessonsCount > 0 && (
               <span className="inline-flex items-center gap-1 bg-slate-50 border border-slate-200/70 px-2 py-0.5 rounded-md">
                 <BookOpen className="w-3 h-3 text-slate-400" />
-                <span>{course.lessonsCount} lessons</span>
+                <span>
+                  {course.lessonsCount} {course.lessonsCount === 1 ? "lesson" : "lessons"}
+                </span>
+              </span>
+            )}
+
+            {course.totalDurationSec > 0 && (
+              <span className="inline-flex items-center gap-1 bg-slate-50 border border-slate-200/70 px-2 py-0.5 rounded-md">
+                <Clock className="w-3 h-3 text-slate-400" />
+                <span>{formatDurationSeconds(course.totalDurationSec)}</span>
               </span>
             )}
 

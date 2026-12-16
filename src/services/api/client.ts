@@ -284,6 +284,182 @@ export class ApiClient {
   public delete<TResponse>(endpoint: string, options?: RequestOptions): Promise<TResponse> {
     return this.request<TResponse>("DELETE", endpoint, undefined, options);
   }
+
+  /**
+   * Multipart FormData upload using XMLHttpRequest to support real-time upload progress (%).
+   */
+  public async upload<TResponse>(
+    endpoint: string,
+    formData: FormData,
+    options: RequestOptions = {}
+  ): Promise<TResponse> {
+    const url = this.buildUrl(endpoint, options.params);
+    const headers = new Headers(this.config.defaultHeaders || {});
+
+    if (options.headers) {
+      const customHeaders = new Headers(options.headers);
+      customHeaders.forEach((val, key) => headers.set(key, val));
+    }
+    headers.delete("Content-Type");
+
+    if (!options.skipAuth && this.config.getAuthToken) {
+      try {
+        const token = await this.config.getAuthToken();
+        if (token && !headers.has("Authorization")) {
+          headers.set("Authorization", `Bearer ${token}`);
+        }
+      } catch (err) {
+        console.warn("Failed to retrieve auth token for upload request:", err);
+      }
+    }
+
+    const executeXhr = () =>
+      new Promise<{
+        status: number;
+        statusText: string;
+        responseText: string;
+        contentType: string;
+      }>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", url, true);
+        xhr.timeout = options.timeoutMs ?? 0;
+
+        headers.forEach((value, key) => {
+          xhr.setRequestHeader(key, value);
+        });
+
+        if (options.signal) {
+          if (options.signal.aborted) {
+            xhr.abort();
+            reject(
+              new ApiError({
+                message: "Upload was cancelled.",
+                status: 408,
+                statusText: "Aborted",
+                isTimeout: true,
+              })
+            );
+            return;
+          }
+          options.signal.addEventListener("abort", () => xhr.abort(), { once: true });
+        }
+
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable && options.onUploadProgress) {
+            const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
+            options.onUploadProgress(percent);
+          }
+        };
+
+        xhr.onload = () => {
+          resolve({
+            status: xhr.status,
+            statusText: xhr.statusText,
+            responseText: xhr.responseText ?? "",
+            contentType: xhr.getResponseHeader("content-type") ?? "",
+          });
+        };
+
+        xhr.onerror = () => {
+          reject(
+            new ApiError({
+              message: "Network error occurred during video upload.",
+              status: 0,
+              statusText: "Network Error",
+              isNetworkError: true,
+            })
+          );
+        };
+
+        xhr.ontimeout = () => {
+          reject(
+            new ApiError({
+              message: "Video upload timed out.",
+              status: 408,
+              statusText: "Request Timeout",
+              isTimeout: true,
+            })
+          );
+        };
+
+        xhr.onabort = () => {
+          reject(
+            new ApiError({
+              message: "Video upload was cancelled.",
+              status: 408,
+              statusText: "Aborted",
+              isTimeout: true,
+            })
+          );
+        };
+
+        xhr.send(formData);
+      });
+
+    const result = await executeXhr();
+
+    if (result.status === 401 && !options._retry && this.config.refreshToken) {
+      try {
+        if (!this.refreshPromise) {
+          this.refreshPromise = this.config.refreshToken().finally(() => {
+            this.refreshPromise = null;
+          });
+        }
+        const refreshed = await this.refreshPromise;
+        if (refreshed) {
+          return this.upload<TResponse>(endpoint, formData, { ...options, _retry: true });
+        }
+      } catch {
+        // Refresh failed
+      }
+      if (this.config.onUnauthorized) {
+        await this.config.onUnauthorized();
+      }
+    }
+
+    if (result.status < 200 || result.status >= 300) {
+      let errorData: { message?: string; detail?: string | Array<{ msg?: string }> } | null = null;
+      try {
+        if (result.contentType.includes("application/json") && result.responseText) {
+          errorData = JSON.parse(result.responseText);
+        } else if (result.responseText) {
+          errorData = { message: result.responseText };
+        }
+      } catch {
+        errorData = null;
+      }
+
+      const detailListMessage = Array.isArray(errorData?.detail)
+        ? errorData.detail
+            .map((item) => item?.msg)
+            .filter(Boolean)
+            .join(", ")
+        : "";
+
+      const message =
+        (typeof errorData?.message === "string" && errorData.message.trim()) ||
+        (typeof errorData?.detail === "string" && errorData.detail.trim()) ||
+        detailListMessage ||
+        `Upload failed with status ${result.status} (${result.statusText})`;
+
+      throw new ApiError({
+        message,
+        status: result.status,
+        statusText: result.statusText,
+        data: errorData,
+      });
+    }
+
+    if (result.status === 204 || !result.responseText) {
+      return null as unknown as TResponse;
+    }
+
+    if (result.contentType.includes("application/json")) {
+      return JSON.parse(result.responseText) as TResponse;
+    }
+
+    return result.responseText as unknown as TResponse;
+  }
 }
 
 /**

@@ -8,13 +8,15 @@
 
 ## Folder & File Structure
 
-| File                                             | Responsibility                                                                                                                                                            |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/services/api/endpoints/course.endpoints.ts` | Centralized `COURSE_ENDPOINTS` constants for all 6 Course backend routes.                                                                                                 |
-| `src/app/admin/courses/types/course.types.ts`    | API request/response TypeScript types (`ListCoursesParams`, `CourseApiItem`, `CourseListResponse`, `CreateCoursePayload`, `UpdateCoursePayload`, `DeleteCourseResponse`). |
-| `src/app/admin/courses/api/course.api.ts`        | `courseApi` methods wrapping `GET`, `POST`, `PATCH`, and `DELETE` calls.                                                                                                  |
-| `src/app/admin/courses/api/course.queries.ts`    | TanStack React Query cache keys (`courseKeys`) and hooks (`useCourses`, `useCourse`, `useCreateCourse`, `useUpdateCourse`, `useDeleteCourse`, `usePublishCourse`).        |
-| `src/app/admin/courses/api/index.ts`             | Barrel export for `courseApi`, `courseKeys`, and React Query hooks.                                                                                                       |
+| File                                              | Responsibility                                                                                                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/services/api/endpoints/course.endpoints.ts`  | Centralized `COURSE_ENDPOINTS` constants for Course, Section, Lesson, and Bunny Video backend routes.                                                              |
+| `src/app/admin/courses/types/course.types.ts`     | API request/response TypeScript types for courses, sections, lessons, video status, and streams.                                                                   |
+| `src/app/admin/courses/api/course.api.ts`         | `courseApi` methods wrapping course `GET`, `POST`, `PATCH`, and `DELETE` calls.                                                                                    |
+| `src/app/admin/courses/api/course.queries.ts`     | TanStack React Query cache keys (`courseKeys`) and hooks (`useCourses`, `useCourse`, `useCreateCourse`, `useUpdateCourse`, `useDeleteCourse`, `usePublishCourse`). |
+| `src/app/admin/courses/api/curriculum.api.ts`     | `curriculumApi` methods for sections, lessons, XHR video upload, status polling, and streaming.                                                                    |
+| `src/app/admin/courses/api/curriculum.queries.ts` | `curriculumKeys` and React Query hooks for sections, lessons, video upload, status polling, and stream preview.                                                    |
+| `src/app/admin/courses/api/index.ts`              | Barrel export for `courseApi`, `curriculumApi`, cache keys, and React Query hooks.                                                                                 |
 
 ---
 
@@ -36,5 +38,5 @@
 - **API Layer Ready**: Service methods and React Query hooks are implemented and typed inside `src/app/admin/courses/api/`.
 - **Wired on `/admin/courses`**: `useCourses`, `usePublishCourse`, and `useDeleteCourse` are live in `src/app/admin/courses/page.tsx`.
 - **Wired on `/admin/courses/create`**: `useCreateCourse` and `useCategories` (`GET /api/categories`) are live in `src/app/admin/courses/create/page.tsx`.
-- **Wired on `/admin/courses/[courseId]`**: `useCourse`, `usePublishCourse`, and `useDeleteCourse` are live in `src/app/admin/courses/components/CourseDetailClient.tsx`.
+- **Wired on `/admin/courses/[courseId]`**: `useCourse`, `usePublishCourse`, `useDeleteCourse`, and all curriculum hooks (`useCourseSections`, `useCreateSection`, `useUpdateSection`, `useDeleteSection`, `useCreateLesson`, `useUpdateLesson`, `useDeleteLesson`, `useUploadLessonVideo`, `useLessonVideoStatus`, `useLessonStream`) are live across `CourseDetailClient.tsx` and `CourseCurriculum.tsx`.
 - **Pending UI Wiring**: Course edit UI (`PATCH /api/courses/{course_id}`) is pending.

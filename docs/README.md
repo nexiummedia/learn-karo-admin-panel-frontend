@@ -25,6 +25,7 @@ This directory contains feature-wise and module-wise technical documentation for
 - [Course API Client & Query Hooks (`courseApi.md`)](./course/courseApi.md) — `src/app/admin/courses/api/` & `COURSE_ENDPOINTS` (`src/services/api/endpoints/course.endpoints.ts`)
 - [Course Catalog & Management (`coursesList.md`)](./course/coursesList.md) — `/admin/courses`
 - [Course Details View (`courseDetails.md`)](./course/courseDetails.md) — `/admin/courses/[courseId]`
+- [Course Curriculum & Lessons (`curriculumLessons.md`)](./course/curriculumLessons.md) — Sections, lessons, Bunny video upload & streaming on `/admin/courses/[courseId]`
 - [Create Course Wizard (`createCourse.md`)](./course/createCourse.md) — `/admin/courses/create`
 
 ### Category Module (`src/app/admin/categories/`)

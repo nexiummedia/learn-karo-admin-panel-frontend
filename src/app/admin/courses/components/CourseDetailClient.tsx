@@ -28,10 +28,12 @@ import { useCourse, useDeleteCourse, usePublishCourse } from "../api";
 import {
   formatCourseDate,
   formatCurrency,
+  formatDurationSeconds,
   getAccessDurationLabel,
   normalizeApiCourse,
 } from "../utils";
 import { CourseDetailSkeleton } from "./CourseDetailSkeleton";
+import { CourseCurriculum } from "./CourseCurriculum";
 
 export interface CourseDetailClientProps {
   courseId: string;
@@ -118,6 +120,7 @@ export const CourseDetailClient: React.FC<CourseDetailClientProps> = ({ courseId
 
   const createdLabel = formatCourseDate(course.createdAt);
   const updatedLabel = formatCourseDate(course.updatedAt);
+  const publishedLabel = formatCourseDate(course.publishedAt);
 
   return (
     <div className="space-y-6">
@@ -139,6 +142,11 @@ export const CourseDetailClient: React.FC<CourseDetailClientProps> = ({ courseId
                 <Badge variant={badgeVariant} size="sm" dot>
                   {course.status}
                 </Badge>
+                {course.isFeatured && (
+                  <Badge variant="info" size="sm">
+                    Featured
+                  </Badge>
+                )}
               </div>
               <p className="text-xs text-slate-500 mt-0.5 truncate">
                 Category: <span className="font-medium text-slate-700">{course.category}</span>
@@ -251,6 +259,9 @@ export const CourseDetailClient: React.FC<CourseDetailClientProps> = ({ courseId
               </div>
             )}
           </Card>
+
+          {/* Curriculum Builder (Sections, Lessons & Bunny Video Uploads) */}
+          <CourseCurriculum courseId={course.id} />
         </div>
 
         {/* Right Column: Pricing, Access & Metadata */}
@@ -322,6 +333,15 @@ export const CourseDetailClient: React.FC<CourseDetailClientProps> = ({ courseId
                 </span>
               </div>
 
+              {course.slug && (
+                <div className="py-2.5 flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Slug</span>
+                  <span className="font-mono text-[11px] text-slate-700 truncate max-w-[180px]">
+                    {course.slug}
+                  </span>
+                </div>
+              )}
+
               {course.difficulty && (
                 <div className="py-2.5 flex items-center justify-between gap-2">
                   <span className="text-slate-500">Difficulty</span>
@@ -361,6 +381,35 @@ export const CourseDetailClient: React.FC<CourseDetailClientProps> = ({ courseId
                 </span>
                 <span className="font-semibold text-slate-900">{course.lessonsCount}</span>
               </div>
+
+              <div className="py-2.5 flex items-center justify-between gap-2">
+                <span className="text-slate-500 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-slate-400" />
+                  Total Duration
+                </span>
+                <span className="font-semibold text-slate-900">
+                  {formatDurationSeconds(course.totalDurationSec)}
+                </span>
+              </div>
+
+              {course.avgRating !== null && (
+                <div className="py-2.5 flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Average Rating</span>
+                  <span className="font-semibold text-slate-900">
+                    {course.avgRating.toFixed(1)}
+                  </span>
+                </div>
+              )}
+
+              {publishedLabel && (
+                <div className="py-2.5 flex items-center justify-between gap-2">
+                  <span className="text-slate-500 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    Published
+                  </span>
+                  <span className="text-slate-700">{publishedLabel}</span>
+                </div>
+              )}
 
               {createdLabel && (
                 <div className="py-2.5 flex items-center justify-between gap-2">

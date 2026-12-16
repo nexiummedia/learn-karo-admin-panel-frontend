@@ -36,6 +36,11 @@ export interface RequestOptions extends Omit<RequestInit, "body" | "method"> {
   next?: NextFetchOptions;
 
   /**
+   * Optional upload progress callback (0 to 100) for multipart uploads via `api.upload`.
+   */
+  onUploadProgress?: (progressPercent: number) => void;
+
+  /**
    * Internal flag to avoid infinite refresh retry loops.
    */
   _retry?: boolean;

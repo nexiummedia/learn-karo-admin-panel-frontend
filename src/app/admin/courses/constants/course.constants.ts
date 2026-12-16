@@ -66,3 +66,11 @@ export const DEFAULT_COURSE_FORM_VALUES: CreateCourseFormState = {
   price: "",
   discounted_price: "",
 };
+
+export const LESSON_TYPES: SelectValueOption[] = [
+  { label: "Video Lesson", value: "video" },
+  { label: "Article / Reading", value: "article" },
+  { label: "Quiz", value: "quiz" },
+  { label: "Assignment", value: "assignment" },
+  { label: "Live Session", value: "live_session" },
+];
