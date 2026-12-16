@@ -26,3 +26,7 @@ This directory contains feature-wise and module-wise technical documentation for
 - [Course Catalog & Management (`coursesList.md`)](./course/coursesList.md) — `/admin/courses`
 - [Course Details View (`courseDetails.md`)](./course/courseDetails.md) — `/admin/courses/[courseId]`
 - [Create Course Wizard (`createCourse.md`)](./course/createCourse.md) — `/admin/courses/create`
+
+### Category Module (`src/app/admin/categories/`)
+
+- [Category Management (`categories.md`)](./category/categories.md) — `/admin/categories` & `CATEGORY_ENDPOINTS` (`src/services/api/endpoints/category.endpoints.ts`)

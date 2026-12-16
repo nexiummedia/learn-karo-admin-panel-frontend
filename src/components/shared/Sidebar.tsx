@@ -8,6 +8,7 @@ import {
   Target,
   GraduationCap,
   BookOpen,
+  FolderTree,
   CreditCard,
   BarChart3,
   Settings,
@@ -33,6 +34,7 @@ const MAIN_NAV: NavItem[] = [
   { name: "Leads", href: "/admin/leads", icon: Target, badge: "New" },
   { name: "Customers", href: "/admin/customers", icon: GraduationCap },
   { name: "Courses", href: "/admin/courses", icon: BookOpen },
+  { name: "Categories", href: "/admin/categories", icon: FolderTree },
   { name: "Payments", href: "/admin/payments", icon: CreditCard },
   { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
 ];

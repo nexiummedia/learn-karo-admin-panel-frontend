@@ -2,6 +2,9 @@ export type CourseStatus = "Published" | "Draft" | "Archived";
 export type PricingType = "free" | "paid";
 export type AccessType = "lifetime" | "limited";
 export type PublishStatus = "draft" | "published";
+export type CourseDifficulty = "beginner" | "intermediate" | "advanced";
+export type CourseCurrency = "INR" | "USD";
+export type CourseLanguage = "en" | "hi" | "hinglish";
 
 export interface Course {
   id: string;
@@ -20,36 +23,24 @@ export interface AccessDurationOption {
   value: string;
 }
 
+export interface SelectValueOption {
+  label: string;
+  value: string;
+}
+
 export interface CreateCourseFormState {
-  courseTitle: string;
-  courseSubheading: string;
-  coverImage: string | null;
-  videoLink: string;
+  title: string;
+  short_description: string;
   description: string;
-  category: string;
-  pricingType: PricingType;
-  actualPrice: string;
-  discountPrice: string;
-  accessType: AccessType;
-  accessDurationDays: string;
-  publishStatus: PublishStatus;
-}
-
-export interface Step1ValidationInput {
-  courseTitle: string;
-  courseSubheading: string;
-  coverImage?: string | null;
-  videoLink?: string;
-  description: string;
-  category: string;
-}
-
-export interface Step2ValidationInput {
-  pricingType: PricingType;
-  actualPrice?: string;
-  discountPrice?: string;
-  accessType: AccessType;
-  accessDurationDays: string;
+  category_id: string;
+  language: CourseLanguage;
+  difficulty: CourseDifficulty;
+  thumbnail_url: string;
+  preview_video_url: string;
+  is_free: boolean;
+  currency: CourseCurrency;
+  price: string;
+  discounted_price: string;
 }
 
 export type ListCoursesParams = {
@@ -64,14 +55,24 @@ export type ListCoursesParams = {
 export interface CourseApiItem {
   id: string;
   title: string;
-  subheading?: string | null;
   description?: string | null;
-  cover_image?: string | null;
-  video_link?: string | null;
-  category?: string | null;
-  pricing_type?: PricingType;
+  short_description?: string | null;
+  subheading?: string | null;
+  category_id?: string | null;
+  category?: string | { id?: string; name?: string } | null;
+  price?: number | string | null;
   actual_price?: number | string | null;
+  discounted_price?: number | string | null;
   discount_price?: number | string | null;
+  is_free?: boolean;
+  currency?: string | null;
+  language?: string | null;
+  difficulty?: string | null;
+  thumbnail_url?: string | null;
+  cover_image?: string | null;
+  preview_video_url?: string | null;
+  video_link?: string | null;
+  pricing_type?: PricingType;
   access_type?: AccessType;
   access_duration_days?: number | string | null;
   status?: string;
@@ -94,21 +95,23 @@ export type CourseListResponse =
 
 export interface CreateCoursePayload {
   title: string;
-  subheading?: string;
-  description?: string;
-  cover_image?: string | null;
-  video_link?: string;
-  category?: string;
-  pricing_type?: PricingType;
-  actual_price?: number;
-  discount_price?: number;
-  access_type?: AccessType;
-  access_duration_days?: number;
-  status?: PublishStatus;
+  description: string;
+  short_description: string;
+  category_id: string;
+  price: number;
+  discounted_price: number;
+  is_free: boolean;
+  currency: string;
+  language: string;
+  difficulty: string;
+  thumbnail_url?: string;
+  preview_video_url?: string;
   [key: string]: unknown;
 }
 
-export type UpdateCoursePayload = Partial<CreateCoursePayload>;
+export type UpdateCoursePayload = Partial<CreateCoursePayload> & {
+  status?: PublishStatus;
+};
 
 export interface DeleteCourseResponse {
   message?: string;
@@ -126,6 +129,9 @@ export type NormalizedCourse = {
   videoLink: string | null;
   category: string;
   instructor: string;
+  currency: string;
+  language: string | null;
+  difficulty: string | null;
   pricingType: PricingType;
   actualPrice: number;
   discountPrice: number;

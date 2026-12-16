@@ -35,5 +35,6 @@
 
 - **API Layer Ready**: Service methods and React Query hooks are implemented and typed inside `src/app/admin/courses/api/`.
 - **Wired on `/admin/courses`**: `useCourses`, `usePublishCourse`, and `useDeleteCourse` are live in `src/app/admin/courses/page.tsx`.
+- **Wired on `/admin/courses/create`**: `useCreateCourse` and `useCategories` (`GET /api/categories`) are live in `src/app/admin/courses/create/page.tsx`.
 - **Wired on `/admin/courses/[courseId]`**: `useCourse`, `usePublishCourse`, and `useDeleteCourse` are live in `src/app/admin/courses/components/CourseDetailClient.tsx`.
-- **Pending UI Wiring**: `/admin/courses/create` (`create/page.tsx`) is still using mock timeout submission until wired to `useCreateCourse()`, and course edit UI (`PATCH /api/courses/{course_id}`) is pending.
+- **Pending UI Wiring**: Course edit UI (`PATCH /api/courses/{course_id}`) is pending.

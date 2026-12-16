@@ -136,12 +136,12 @@ export const CourseCard: React.FC<CourseCardProps> = ({
             ) : (
               <div className="flex items-baseline gap-1.5 flex-wrap">
                 <span className="text-base font-bold text-slate-900 tracking-tight">
-                  {formatCurrency(course.discountPrice)}
+                  {formatCurrency(course.discountPrice, course.currency)}
                 </span>
                 {course.discountPercent > 0 && (
                   <>
                     <del className="text-xs text-slate-400">
-                      {formatCurrency(course.actualPrice)}
+                      {formatCurrency(course.actualPrice, course.currency)}
                     </del>
                     <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
                       {course.discountPercent}% OFF

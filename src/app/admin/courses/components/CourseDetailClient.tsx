@@ -251,37 +251,6 @@ export const CourseDetailClient: React.FC<CourseDetailClientProps> = ({ courseId
               </div>
             )}
           </Card>
-
-          <Card padding="lg" className="space-y-4">
-            <div className="space-y-1.5 pb-4 border-b border-slate-100">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Course Overview
-              </span>
-              <h2 className="text-lg font-bold text-slate-900">{course.title}</h2>
-              {course.subheading && (
-                <p className="text-sm text-slate-600 leading-relaxed">{course.subheading}</p>
-              )}
-            </div>
-
-            {course.descriptionHtml ? (
-              <div
-                className="text-xs sm:text-sm text-slate-700 leading-relaxed space-y-2
-                  [&_h1]:text-xl [&_h1]:font-bold [&_h1]:text-slate-900 [&_h1]:mt-4 [&_h1]:mb-2
-                  [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-slate-900 [&_h2]:mt-3 [&_h2]:mb-1.5
-                  [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:text-slate-800 [&_h3]:mt-2 [&_h3]:mb-1
-                  [&_p]:my-2
-                  [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-2.5
-                  [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:my-2.5
-                  [&_li]:my-0.5
-                  [&_a]:text-sky-600 [&_a]:underline
-                  [&_blockquote]:border-l-3 [&_blockquote]:border-slate-300 [&_blockquote]:pl-3.5 [&_blockquote]:italic [&_blockquote]:text-slate-600 [&_blockquote]:my-3
-                  [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_code]:text-xs"
-                dangerouslySetInnerHTML={{ __html: course.descriptionHtml }}
-              />
-            ) : (
-              <p className="text-xs text-slate-400 italic">No course description provided.</p>
-            )}
-          </Card>
         </div>
 
         {/* Right Column: Pricing, Access & Metadata */}
@@ -305,12 +274,12 @@ export const CourseDetailClient: React.FC<CourseDetailClientProps> = ({ courseId
                 <div className="space-y-1">
                   <div className="flex items-baseline gap-2 flex-wrap">
                     <span className="text-2xl font-bold text-slate-900">
-                      {formatCurrency(course.discountPrice)}
+                      {formatCurrency(course.discountPrice, course.currency)}
                     </span>
                     {course.discountPercent > 0 && (
                       <>
                         <del className="text-sm text-slate-400">
-                          {formatCurrency(course.actualPrice)}
+                          {formatCurrency(course.actualPrice, course.currency)}
                         </del>
                         <span className="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
                           {course.discountPercent}% OFF
@@ -352,6 +321,20 @@ export const CourseDetailClient: React.FC<CourseDetailClientProps> = ({ courseId
                   {course.id}
                 </span>
               </div>
+
+              {course.difficulty && (
+                <div className="py-2.5 flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Difficulty</span>
+                  <span className="font-medium text-slate-900 capitalize">{course.difficulty}</span>
+                </div>
+              )}
+
+              {course.language && (
+                <div className="py-2.5 flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Language</span>
+                  <span className="font-medium text-slate-900 uppercase">{course.language}</span>
+                </div>
+              )}
 
               {course.instructor && (
                 <div className="py-2.5 flex items-center justify-between gap-2">
@@ -399,6 +382,36 @@ export const CourseDetailClient: React.FC<CourseDetailClientProps> = ({ courseId
                 </div>
               )}
             </div>
+          </Card>
+          <Card padding="lg" className="space-y-4">
+            <div className="space-y-1.5 pb-4 border-b border-slate-100">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Course Overview
+              </span>
+              <h2 className="text-lg font-bold text-slate-900">{course.title}</h2>
+              {course.subheading && (
+                <p className="text-sm text-slate-600 leading-relaxed">{course.subheading}</p>
+              )}
+            </div>
+
+            {course.descriptionHtml ? (
+              <div
+                className="text-xs sm:text-sm text-slate-700 leading-relaxed space-y-2
+                  [&_h1]:text-xl [&_h1]:font-bold [&_h1]:text-slate-900 [&_h1]:mt-4 [&_h1]:mb-2
+                  [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-slate-900 [&_h2]:mt-3 [&_h2]:mb-1.5
+                  [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:text-slate-800 [&_h3]:mt-2 [&_h3]:mb-1
+                  [&_p]:my-2
+                  [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-2.5
+                  [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:my-2.5
+                  [&_li]:my-0.5
+                  [&_a]:text-sky-600 [&_a]:underline
+                  [&_blockquote]:border-l-3 [&_blockquote]:border-slate-300 [&_blockquote]:pl-3.5 [&_blockquote]:italic [&_blockquote]:text-slate-600 [&_blockquote]:my-3
+                  [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:font-mono [&_code]:text-xs"
+                dangerouslySetInnerHTML={{ __html: course.descriptionHtml }}
+              />
+            ) : (
+              <p className="text-xs text-slate-400 italic">No course description provided.</p>
+            )}
           </Card>
         </div>
       </div>

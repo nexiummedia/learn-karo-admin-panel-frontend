@@ -9,33 +9,34 @@ import type {
 } from "../types/course.types";
 
 /**
- * Calculates discount percentage given actual and discounted prices.
- * Returns 0 if prices are invalid, equal, or if discount > actual.
+ * Calculates discount percentage given actual price and flat discount amount.
+ * Returns 0 if values are invalid or discount amount is <= 0.
  */
 export function calculateDiscountPercentage(
   actualPrice: string | number,
-  discountPrice: string | number
+  discountAmount: string | number
 ): number {
   const actual = Number(actualPrice);
-  const discount = Number(discountPrice);
+  const discount = Number(discountAmount);
 
-  if (isNaN(actual) || isNaN(discount) || actual <= 0 || discount <= 0 || discount >= actual) {
+  if (isNaN(actual) || isNaN(discount) || actual <= 0 || discount <= 0) {
     return 0;
   }
 
-  return Math.round(((actual - discount) / actual) * 100);
+  const clampedDiscount = Math.min(discount, actual);
+  return Math.round((clampedDiscount / actual) * 100);
 }
 
 /**
- * Formats a number or numeric string as Indian Rupees currency format.
+ * Formats a number or numeric string as currency (defaults to INR).
  */
-export function formatCurrency(amount: string | number): string {
+export function formatCurrency(amount: string | number, currency = "INR"): string {
   const num = typeof amount === "string" ? parseFloat(amount) : amount;
-  if (isNaN(num)) return "₹0";
+  if (isNaN(num)) return currency === "USD" ? "$0" : "₹0";
 
-  return new Intl.NumberFormat("en-IN", {
+  return new Intl.NumberFormat(currency === "USD" ? "en-US" : "en-IN", {
     style: "currency",
-    currency: "INR",
+    currency,
     maximumFractionDigits: 0,
   }).format(num);
 }
@@ -174,24 +175,42 @@ export function normalizeApiCourse(raw: CourseApiItem, index = 0): NormalizedCou
   const record = unwrapped as Record<string, unknown>;
 
   const title = pickString(record, ["title", "name", "course_title"]) ?? "Untitled Course";
-  const subheading = pickString(record, ["subheading", "short_description", "subtitle"]) ?? "";
+  const subheading = pickString(record, ["short_description", "subheading", "subtitle"]) ?? "";
   const rawDescription = pickString(record, ["description"]) ?? "";
   const description = stripHtmlTags(rawDescription);
   const descriptionHtml = sanitizeCourseHtml(rawDescription);
-  const coverImage = pickString(record, ["cover_image", "thumbnail_url", "image_url", "cover_url"]);
-  const videoLink = pickString(record, ["video_link", "preview_video_url", "video_url"]);
-  const category = pickString(record, ["category", "category_name"]) ?? "General";
+  const coverImage = pickString(record, ["thumbnail_url", "cover_image", "image_url", "cover_url"]);
+  const videoLink = pickString(record, ["preview_video_url", "video_link", "video_url"]);
+  const categoryObj =
+    typeof record.category === "object" && record.category !== null
+      ? (record.category as Record<string, unknown>)
+      : null;
+  const category =
+    pickString(record, ["category_name"]) ??
+    (categoryObj ? pickString(categoryObj, ["name"]) : null) ??
+    (typeof record.category === "string" && record.category.trim()
+      ? record.category.trim()
+      : null) ??
+    "General";
   const instructor = pickString(record, ["instructor_name", "instructor", "author"]) ?? "";
+  const currency = pickString(record, ["currency"]) ?? "INR";
+  const language = pickString(record, ["language"]);
+  const difficulty = pickString(record, ["difficulty"]);
 
   const rawPricingType = pickString(record, ["pricing_type"])?.toLowerCase();
-  const actualPrice = toNumber(unwrapped.actual_price ?? record.price ?? record.mrp ?? 0);
-  const discountPrice = toNumber(
-    unwrapped.discount_price ?? record.selling_price ?? record.discounted_price ?? actualPrice
+  const actualPrice = Math.max(
+    0,
+    toNumber(unwrapped.price ?? unwrapped.actual_price ?? record.mrp ?? 0)
   );
-  const isFree =
-    rawPricingType === "free" ||
-    record.is_free === true ||
-    (actualPrice === 0 && discountPrice === 0);
+  const rawDiscountValue = unwrapped.discounted_price ?? unwrapped.discount_price;
+  const hasDiscountAmount = rawDiscountValue !== undefined && rawDiscountValue !== null;
+  const discountAmount = hasDiscountAmount
+    ? Math.max(0, Math.min(actualPrice, toNumber(rawDiscountValue, 0)))
+    : record.selling_price !== undefined && record.selling_price !== null
+      ? Math.max(0, actualPrice - toNumber(record.selling_price, actualPrice))
+      : 0;
+  const discountPrice = Math.max(0, actualPrice - discountAmount);
+  const isFree = rawPricingType === "free" || record.is_free === true || actualPrice === 0;
   const pricingType: PricingType = isFree ? "free" : "paid";
 
   const rawAccessType = pickString(record, ["access_type"])?.toLowerCase();
@@ -214,10 +233,13 @@ export function normalizeApiCourse(raw: CourseApiItem, index = 0): NormalizedCou
     videoLink,
     category,
     instructor,
+    currency,
+    language,
+    difficulty,
     pricingType,
     actualPrice,
     discountPrice,
-    discountPercent: isFree ? 0 : calculateDiscountPercentage(actualPrice, discountPrice),
+    discountPercent: isFree ? 0 : calculateDiscountPercentage(actualPrice, discountAmount),
     accessType,
     accessDurationDays,
     status: resolveCourseStatus(unwrapped),

@@ -1,8 +1,16 @@
 import { z } from "zod";
 import { COURSE_LIMITS } from "../constants/course.constants";
 
+const optionalUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => !val || /^https?:\/\/.+/i.test(val),
+    "Please enter a valid URL starting with http:// or https://"
+  );
+
 export const step1Schema = z.object({
-  courseTitle: z
+  title: z
     .string()
     .trim()
     .min(
@@ -13,26 +21,20 @@ export const step1Schema = z.object({
       COURSE_LIMITS.TITLE_MAX,
       `Course title cannot exceed ${COURSE_LIMITS.TITLE_MAX} characters.`
     ),
-  courseSubheading: z
+  short_description: z
     .string()
     .trim()
     .min(
-      COURSE_LIMITS.SUBHEADING_MIN,
-      `Subheading must be at least ${COURSE_LIMITS.SUBHEADING_MIN} characters.`
+      COURSE_LIMITS.SHORT_DESCRIPTION_MIN,
+      `Short description must be at least ${COURSE_LIMITS.SHORT_DESCRIPTION_MIN} characters.`
     )
     .max(
-      COURSE_LIMITS.SUBHEADING_MAX,
-      `Subheading cannot exceed ${COURSE_LIMITS.SUBHEADING_MAX} characters.`
+      COURSE_LIMITS.SHORT_DESCRIPTION_MAX,
+      `Short description cannot exceed ${COURSE_LIMITS.SHORT_DESCRIPTION_MAX} characters.`
     ),
-  coverImage: z.string().nullable().optional(),
-  videoLink: z
-    .string()
-    .trim()
-    .refine(
-      (val) => !val || /^https?:\/\/.+/i.test(val),
-      "Please enter a valid video URL (e.g., YouTube, Vimeo, Bunny.net)"
-    )
-    .optional(),
+  category_id: z.string().trim().min(1, "Please select a category."),
+  language: z.string().trim().min(1, "Please select a language."),
+  difficulty: z.enum(["beginner", "intermediate", "advanced"]),
   description: z
     .string()
     .trim()
@@ -40,66 +42,67 @@ export const step1Schema = z.object({
       const plainText = val.replace(/<[^>]*>/g, "").trim();
       return plainText.length >= COURSE_LIMITS.DESCRIPTION_MIN;
     }, `Description must be at least ${COURSE_LIMITS.DESCRIPTION_MIN} characters.`),
-  category: z.string().min(1, "Please select a category."),
 });
 
 export const step2Schema = z
   .object({
-    pricingType: z.enum(["free", "paid"]),
-    actualPrice: z.string().optional(),
-    discountPrice: z.string().optional(),
-    accessType: z.enum(["lifetime", "limited"]),
-    accessDurationDays: z.string(),
+    thumbnail_url: optionalUrlSchema.optional(),
+    preview_video_url: optionalUrlSchema.optional(),
+    is_free: z.boolean(),
+    currency: z.string().trim().min(1, "Please select a currency."),
+    price: z.string().optional(),
+    discounted_price: z.string().optional(),
   })
   .refine(
     (data) => {
-      if (data.pricingType === "paid") {
-        const val = Number(data.actualPrice);
+      if (!data.is_free) {
+        const val = Number(data.price);
         return !isNaN(val) && val > 0;
       }
       return true;
     },
     {
-      message: "Please enter a valid actual price (greater than 0).",
-      path: ["actualPrice"],
+      message: "Please enter a valid price greater than 0.",
+      path: ["price"],
     }
   )
   .refine(
     (data) => {
-      if (data.pricingType === "paid") {
-        const val = Number(data.discountPrice);
-        return !isNaN(val) && val > 0;
+      if (!data.is_free) {
+        if (!data.discounted_price || data.discounted_price.trim() === "") return true;
+        const val = Number(data.discounted_price);
+        return !isNaN(val) && val >= 0;
       }
       return true;
     },
     {
-      message: "Please enter a valid discounted price (greater than 0).",
-      path: ["discountPrice"],
+      message: "Discount amount must be a valid non-negative number.",
+      path: ["discounted_price"],
     }
   )
   .refine(
     (data) => {
-      if (data.pricingType === "paid") {
-        const actual = Number(data.actualPrice);
-        const discount = Number(data.discountPrice);
+      if (!data.is_free && data.discounted_price && data.discounted_price.trim() !== "") {
+        const actual = Number(data.price);
+        const discount = Number(data.discounted_price);
         return discount <= actual;
       }
       return true;
     },
     {
-      message: "Discounted price cannot exceed the actual MRP price.",
-      path: ["discountPrice"],
+      message: "Discount amount cannot exceed the actual price.",
+      path: ["discounted_price"],
     }
   );
 
 export const courseSchema = step1Schema.merge(
   z.object({
-    pricingType: z.enum(["free", "paid"]),
-    actualPrice: z.string().optional(),
-    discountPrice: z.string().optional(),
-    accessType: z.enum(["lifetime", "limited"]),
-    accessDurationDays: z.string(),
-    publishStatus: z.enum(["draft", "published"]),
+    thumbnail_url: optionalUrlSchema.optional(),
+    preview_video_url: optionalUrlSchema.optional(),
+    is_free: z.boolean(),
+    currency: z.string().trim().min(1),
+    price: z.string().optional(),
+    discounted_price: z.string().optional(),
   })
 );
 

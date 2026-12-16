@@ -1,108 +1,145 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Step from "@mui/material/Step";
+import StepLabel from "@mui/material/StepLabel";
+import Stepper from "@mui/material/Stepper";
 import {
+  AlertCircle,
   ArrowLeft,
-  Upload,
-  Image as ImageIcon,
-  Video,
+  ArrowRight,
   Check,
   CheckCircle2,
+  Image as ImageIcon,
+  Languages,
+  RefreshCw,
   Sparkles,
-  IndianRupee,
-  Clock,
-  Infinity as InfinityIcon,
-  AlertCircle,
+  Video,
 } from "lucide-react";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Select } from "@/components/ui/Select";
-import { Badge } from "@/components/ui/Badge";
+import { Input } from "@/components/ui/Input";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
+import { Select } from "@/components/ui/Select";
+import { isApiError } from "@/services/api";
+import { useAccessToken, useAuthHasHydrated, useIsAuthenticated } from "@/stores/useAuthStore";
+import { useCategories } from "../../categories/api";
+import { buildCategoryViewModels, extractCategoriesFromResponse } from "../../categories/utils";
+import { useCreateCourse } from "../api";
 import {
+  COURSE_CURRENCIES,
+  COURSE_DIFFICULTIES,
+  COURSE_LANGUAGES,
   COURSE_LIMITS,
-  COURSE_CATEGORIES,
-  ACCESS_DURATION_OPTIONS,
+  CREATE_COURSE_STEPS,
   DEFAULT_COURSE_FORM_VALUES,
 } from "../constants";
 import { step1Schema, step2Schema } from "../schemas";
-import { calculateDiscountPercentage, getAccessDurationLabel } from "../utils";
-import type { PricingType, AccessType, PublishStatus } from "../types";
+import type {
+  CourseCurrency,
+  CourseDifficulty,
+  CourseLanguage,
+  CreateCoursePayload,
+} from "../types";
+import { calculateDiscountPercentage, formatCurrency, isValidUrl, stripHtmlTags } from "../utils";
 
 export default function CreateCoursePage() {
-  const router = useRouter();
+  const hasHydrated = useAuthHasHydrated();
+  const isAuthenticated = useIsAuthenticated();
+  const accessToken = useAccessToken();
+  const canFetchCategories = hasHydrated && isAuthenticated && Boolean(accessToken);
 
-  // Wizard Step: 1 = Page Details, 2 = Pricing & Access, 3 = Review & Publish
-  const [currentStep, setCurrentStep] = useState(1);
+  // MUI Stepper zero-based index: 0 = Details, 1 = Media & Pricing, 2 = Review & Create
+  const [activeStep, setActiveStep] = useState(0);
 
-  // Form State initialized with defaults
-  const [courseTitle, setCourseTitle] = useState(DEFAULT_COURSE_FORM_VALUES.courseTitle);
-  const [courseSubheading, setCourseSubheading] = useState(
-    DEFAULT_COURSE_FORM_VALUES.courseSubheading
+  // Step 1 State
+  const [title, setTitle] = useState(DEFAULT_COURSE_FORM_VALUES.title);
+  const [shortDescription, setShortDescription] = useState(
+    DEFAULT_COURSE_FORM_VALUES.short_description
   );
-  const [coverImage, setCoverImage] = useState<string | null>(
-    DEFAULT_COURSE_FORM_VALUES.coverImage
+  const [categoryId, setCategoryId] = useState(DEFAULT_COURSE_FORM_VALUES.category_id);
+  const [language, setLanguage] = useState<CourseLanguage>(DEFAULT_COURSE_FORM_VALUES.language);
+  const [difficulty, setDifficulty] = useState<CourseDifficulty>(
+    DEFAULT_COURSE_FORM_VALUES.difficulty
   );
-  const [videoLink, setVideoLink] = useState(DEFAULT_COURSE_FORM_VALUES.videoLink);
   const [description, setDescription] = useState(DEFAULT_COURSE_FORM_VALUES.description);
-  const [category, setCategory] = useState(DEFAULT_COURSE_FORM_VALUES.category);
 
-  // Pricing & Access State
-  const [pricingType, setPricingType] = useState<PricingType>(
-    DEFAULT_COURSE_FORM_VALUES.pricingType
+  // Step 2 State
+  const [thumbnailUrl, setThumbnailUrl] = useState(DEFAULT_COURSE_FORM_VALUES.thumbnail_url);
+  const [thumbnailPreviewError, setThumbnailPreviewError] = useState(false);
+  const [previewVideoUrl, setPreviewVideoUrl] = useState(
+    DEFAULT_COURSE_FORM_VALUES.preview_video_url
   );
-  const [actualPrice, setActualPrice] = useState(DEFAULT_COURSE_FORM_VALUES.actualPrice);
-  const [discountPrice, setDiscountPrice] = useState(DEFAULT_COURSE_FORM_VALUES.discountPrice);
-  const [accessType, setAccessType] = useState<AccessType>(DEFAULT_COURSE_FORM_VALUES.accessType);
-  const [accessDurationDays, setAccessDurationDays] = useState(
-    DEFAULT_COURSE_FORM_VALUES.accessDurationDays
+  const [isFree, setIsFree] = useState<boolean>(DEFAULT_COURSE_FORM_VALUES.is_free);
+  const [currency, setCurrency] = useState<CourseCurrency>(DEFAULT_COURSE_FORM_VALUES.currency);
+  const [price, setPrice] = useState(DEFAULT_COURSE_FORM_VALUES.price);
+  const [discountedPrice, setDiscountedPrice] = useState(
+    DEFAULT_COURSE_FORM_VALUES.discounted_price
   );
 
-  // Publishing State
-  const [publishStatus, setPublishStatus] = useState<PublishStatus>(
-    DEFAULT_COURSE_FORM_VALUES.publishStatus
-  );
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-
-  // Validation Errors State
+  // Submission & Errors State
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [createdCourseId, setCreatedCourseId] = useState<string | null>(null);
 
-  // Character limits from domain constants
-  const maxTitleLength = COURSE_LIMITS.TITLE_MAX;
-  const maxSubheadingLength = COURSE_LIMITS.SUBHEADING_MAX;
+  // API Hooks
+  const categoriesQuery = useCategories({ enabled: canFetchCategories });
+  const createCourseMutation = useCreateCourse();
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const categories = useMemo(() => {
+    const raw = extractCategoriesFromResponse(categoriesQuery.data);
+    return buildCategoryViewModels(raw).filter((cat) => cat.isActive);
+  }, [categoriesQuery.data]);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setCoverImage(url);
+  const categoryOptions = useMemo(() => {
+    if (categoriesQuery.isLoading || !canFetchCategories) {
+      return [{ value: "", label: "Loading categories..." }];
+    }
+    if (categories.length === 0) {
+      return [{ value: "", label: "No active categories found" }];
+    }
+    return [
+      { value: "", label: "Select a category..." },
+      ...categories.map((cat) => ({
+        value: cat.id,
+        label: cat.parentName ? `${cat.parentName} / ${cat.name}` : cat.name,
+      })),
+    ];
+  }, [categories, categoriesQuery.isLoading, canFetchCategories]);
+
+  const selectedCategoryName = useMemo(() => {
+    const found = categories.find((c) => c.id === categoryId);
+    return found?.name || "Uncategorized";
+  }, [categories, categoryId]);
+
+  const clearFieldError = (field: string) => {
+    if (formErrors[field]) {
+      setFormErrors((prev) => ({ ...prev, [field]: "" }));
     }
   };
 
-  // Step 1 Validation via external Zod schema
-  const validateStep1 = () => {
+  const validateStep1 = (): boolean => {
     const result = step1Schema.safeParse({
-      courseTitle,
-      courseSubheading,
-      coverImage,
-      videoLink,
+      title,
+      short_description: shortDescription,
+      category_id: categoryId,
+      language,
+      difficulty,
       description,
-      category,
     });
 
     if (!result.success) {
-      const fieldErrors: Record<string, string> = {};
+      const nextErrors: Record<string, string> = {};
       result.error.issues.forEach((issue) => {
         const path = issue.path[0];
-        if (path) fieldErrors[String(path)] = issue.message;
+        if (path && !nextErrors[String(path)]) {
+          nextErrors[String(path)] = issue.message;
+        }
       });
-      setFormErrors(fieldErrors);
+      setFormErrors(nextErrors);
       return false;
     }
 
@@ -110,23 +147,25 @@ export default function CreateCoursePage() {
     return true;
   };
 
-  // Step 2 Validation via external Zod schema
-  const validateStep2 = () => {
+  const validateStep2 = (): boolean => {
     const result = step2Schema.safeParse({
-      pricingType,
-      actualPrice,
-      discountPrice,
-      accessType,
-      accessDurationDays,
+      thumbnail_url: thumbnailUrl,
+      preview_video_url: previewVideoUrl,
+      is_free: isFree,
+      currency,
+      price,
+      discounted_price: discountedPrice,
     });
 
     if (!result.success) {
-      const fieldErrors: Record<string, string> = {};
+      const nextErrors: Record<string, string> = {};
       result.error.issues.forEach((issue) => {
         const path = issue.path[0];
-        if (path) fieldErrors[String(path)] = issue.message;
+        if (path && !nextErrors[String(path)]) {
+          nextErrors[String(path)] = issue.message;
+        }
       });
-      setFormErrors(fieldErrors);
+      setFormErrors(nextErrors);
       return false;
     }
 
@@ -135,757 +174,686 @@ export default function CreateCoursePage() {
   };
 
   const handleNextStep = () => {
-    if (currentStep === 1) {
-      if (!validateStep1()) return;
-      setCurrentStep(2);
+    setSubmitError(null);
+    if (activeStep === 0 && validateStep1()) {
+      setActiveStep(1);
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (currentStep === 2) {
-      if (!validateStep2()) return;
-      setCurrentStep(3);
+    } else if (activeStep === 1 && validateStep2()) {
+      setActiveStep(2);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
   const handlePrevStep = () => {
-    if (currentStep > 1) {
+    setFormErrors({});
+    setSubmitError(null);
+    setActiveStep((prev) => Math.max(0, prev - 1));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleStepClick = (targetStep: number) => {
+    if (targetStep === activeStep || isSubmitting) return;
+    setSubmitError(null);
+    if (targetStep < activeStep) {
       setFormErrors({});
-      setCurrentStep((s) => s - 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      setActiveStep(targetStep);
+      return;
+    }
+    if (targetStep === 1 && validateStep1()) {
+      setActiveStep(1);
+    } else if (targetStep === 2 && validateStep1() && validateStep2()) {
+      setActiveStep(2);
     }
   };
 
-  const handleSubmit = (statusToSave?: "draft" | "published") => {
+  const resetForm = () => {
+    setTitle(DEFAULT_COURSE_FORM_VALUES.title);
+    setShortDescription(DEFAULT_COURSE_FORM_VALUES.short_description);
+    setCategoryId(DEFAULT_COURSE_FORM_VALUES.category_id);
+    setLanguage(DEFAULT_COURSE_FORM_VALUES.language);
+    setDifficulty(DEFAULT_COURSE_FORM_VALUES.difficulty);
+    setDescription(DEFAULT_COURSE_FORM_VALUES.description);
+    setThumbnailUrl(DEFAULT_COURSE_FORM_VALUES.thumbnail_url);
+    setThumbnailPreviewError(false);
+    setPreviewVideoUrl(DEFAULT_COURSE_FORM_VALUES.preview_video_url);
+    setIsFree(DEFAULT_COURSE_FORM_VALUES.is_free);
+    setCurrency(DEFAULT_COURSE_FORM_VALUES.currency);
+    setPrice(DEFAULT_COURSE_FORM_VALUES.price);
+    setDiscountedPrice(DEFAULT_COURSE_FORM_VALUES.discounted_price);
+    setFormErrors({});
+    setSubmitError(null);
+    setActiveStep(0);
+  };
+
+  const handleCreateCourse = async () => {
+    setSubmitError(null);
     if (!validateStep1() || !validateStep2()) {
       return;
     }
 
-    const finalStatus = statusToSave || publishStatus;
-    setPublishStatus(finalStatus);
-    setIsSubmitting(true);
+    const numericPrice = isFree ? 0 : Number(price);
+    const numericDiscounted = isFree
+      ? 0
+      : discountedPrice.trim() !== ""
+        ? Number(discountedPrice)
+        : 0;
 
-    setTimeout(() => {
-      setIsSubmitting(false);
-      setIsSuccess(true);
-      setTimeout(() => {
-        router.push("/admin/courses");
-      }, 1200);
-    }, 600);
+    const payload: CreateCoursePayload = {
+      title: title.trim(),
+      description: description.trim(),
+      short_description: shortDescription.trim(),
+      category_id: categoryId,
+      price: numericPrice,
+      discounted_price: numericDiscounted,
+      is_free: isFree,
+      currency,
+      language,
+      difficulty,
+      ...(thumbnailUrl.trim() ? { thumbnail_url: thumbnailUrl.trim() } : {}),
+      ...(previewVideoUrl.trim() ? { preview_video_url: previewVideoUrl.trim() } : {}),
+    };
+
+    try {
+      const created = await createCourseMutation.mutateAsync(payload);
+      resetForm();
+      setCreatedCourseId(created?.id ?? "created");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      if (isApiError(err)) {
+        setSubmitError(err.message);
+      } else {
+        setSubmitError(err instanceof Error ? err.message : "Failed to create course.");
+      }
+    }
   };
 
-  // Calculate discount percentage using feature utility
-  const discountPercentage = calculateDiscountPercentage(actualPrice, discountPrice);
+  const isSubmitting = createCourseMutation.isPending;
+  const numericDiscountAmount =
+    !isFree && discountedPrice.trim() !== "" ? Math.max(0, Number(discountedPrice) || 0) : 0;
+  const effectiveSellingPrice = Math.max(0, Number(price || 0) - numericDiscountAmount);
+  const discountPercentage = !isFree
+    ? calculateDiscountPercentage(price, numericDiscountAmount)
+    : 0;
+  const hasVisibleErrors = Object.values(formErrors).some(Boolean);
 
   return (
     <div className="w-full space-y-6">
-      {/* Top Header with Embedded Back Button & Step Indicators */}
-      <Card padding="sm" className="sm:p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* MUI Stepper */}
+      <Card padding="sm" className="sm:px-6 sm:py-5">
+        <Stepper
+          activeStep={activeStep}
+          alternativeLabel
+          sx={{
+            "& .MuiStepConnector-line": {
+              borderColor: "#e2e8f0",
+              borderTopWidth: 2,
+            },
+            "& .MuiStepConnector-root.Mui-active .MuiStepConnector-line, & .MuiStepConnector-root.Mui-completed .MuiStepConnector-line":
+              {
+                borderColor: "#0f172a",
+              },
+            "& .MuiStepIcon-root": {
+              color: "#e2e8f0",
+              fontSize: "1.5rem",
+            },
+            "& .MuiStepIcon-text": {
+              fill: "#475569",
+              fontSize: "0.75rem",
+              fontWeight: 600,
+            },
+            "& .MuiStepIcon-root.Mui-active": {
+              color: "#0f172a",
+            },
+            "& .MuiStepIcon-root.Mui-active .MuiStepIcon-text": {
+              fill: "#ffffff",
+            },
+            "& .MuiStepIcon-root.Mui-completed": {
+              color: "#10b981",
+            },
+          }}
+        >
+          {CREATE_COURSE_STEPS.map((step, index) => (
+            <Step
+              key={step.label}
+              onClick={() => handleStepClick(index)}
+              className="cursor-pointer"
+            >
+              <StepLabel
+                optional={
+                  <span className="hidden sm:block text-[11px] text-slate-400 mt-0.5">
+                    {step.description}
+                  </span>
+                }
+              >
+                <span
+                  className={`text-xs font-semibold ${
+                    activeStep === index
+                      ? "text-slate-900"
+                      : activeStep > index
+                        ? "text-emerald-700"
+                        : "text-slate-500"
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </StepLabel>
+            </Step>
+          ))}
+        </Stepper>
+      </Card>
+
+      {/* Success Banner */}
+      {createdCourseId && (
+        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Link href="/admin/courses">
-              <Button variant="secondary" size="sm" aria-label="Back to courses">
-                <ArrowLeft className="w-3.5 h-3.5" />
-              </Button>
-            </Link>
-            <div className="h-4 w-px bg-slate-200" />
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
             <div>
-              <h1 className="text-base font-bold text-slate-900 tracking-tight">New Course</h1>
-              <p className="text-xs text-slate-500">
-                Step-by-step curriculum, pricing & access configuration
+              <p className="text-sm font-semibold">Course created successfully!</p>
+              <p className="text-xs text-emerald-700">
+                All fields have been cleared. You can create another course or view it now.
               </p>
             </div>
           </div>
-
-          {/* Step Pill & Indicator */}
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5">
-              {[1, 2, 3].map((step) => (
-                <div
-                  key={step}
-                  onClick={() => {
-                    if (step === 1) setCurrentStep(1);
-                    else if (step === 2 && validateStep1()) setCurrentStep(2);
-                    else if (step === 3 && validateStep1() && validateStep2()) setCurrentStep(3);
-                  }}
-                  className={`h-2.5 rounded-full transition-all cursor-pointer ${
-                    currentStep === step
-                      ? "bg-slate-900 w-6"
-                      : currentStep > step
-                        ? "bg-emerald-500 w-2.5"
-                        : "bg-slate-200 w-2.5"
-                  }`}
-                />
-              ))}
-            </div>
-            <span className="text-xs font-semibold text-slate-700">
-              {currentStep === 1 && "Step 1 — Page Details"}
-              {currentStep === 2 && "Step 2 — Pricing & Access"}
-              {currentStep === 3 && "Step 3 — Review & Publish"}
-            </span>
-          </div>
-        </div>
-      </Card>
-
-      {isSuccess && (
-        <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-3 animate-in fade-in">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-          <div>
-            <p className="text-sm font-semibold">Course successfully created!</p>
-            <p className="text-xs text-emerald-600">Redirecting to courses...</p>
+          <div className="flex items-center gap-2 shrink-0">
+            {createdCourseId !== "created" && (
+              <Link href={`/admin/courses/${createdCourseId}`} prefetch>
+                <Button variant="outline" size="xs" className="border-emerald-300 bg-white">
+                  View Course
+                </Button>
+              </Link>
+            )}
+            <Link href="/admin/courses" prefetch>
+              <Button variant="outline" size="xs" className="border-emerald-300 bg-white">
+                All Courses
+              </Button>
+            </Link>
+            <Button
+              variant="link"
+              onClick={() => setCreatedCourseId(null)}
+              className="text-emerald-700 font-semibold hover:text-emerald-900"
+            >
+              Dismiss
+            </Button>
           </div>
         </div>
       )}
 
-      {/* Global Validation Alert */}
-      {Object.keys(formErrors).length > 0 && (
+      {/* Validation or API Error Banner */}
+      {(hasVisibleErrors || submitError) && (
         <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-          <span>Please fix the highlighted errors before moving to the next step.</span>
+          <span>{submitError || "Please fix the highlighted fields before continuing."}</span>
         </div>
       )}
 
-      {/* STEP 1: PAGE DETAILS */}
-      {currentStep === 1 && (
-        <Card padding="lg" className="space-y-7">
+      {/* STEP 1: COURSE DETAILS */}
+      {activeStep === 0 && (
+        <Card padding="lg" className="space-y-6">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-              Tell us about your Course
-            </h2>
+            <h2 className="text-lg font-bold text-slate-900 tracking-tight">Course Details</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Provide essential information to make your course stand out to learners.
+              Define your course title, summary, category, language, and rich curriculum overview.
             </p>
           </div>
 
-          {/* Course Title with Character Count */}
-          <div className="space-y-1.5">
-            <div className="flex justify-between items-center">
-              <label className="text-xs font-semibold text-slate-700">
+          {/* Title */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <label htmlFor="course-title" className="text-xs font-medium text-slate-700">
                 Course Title <span className="text-rose-500">*</span>
               </label>
               <span
                 className={`text-[11px] font-mono ${
-                  courseTitle.length > maxTitleLength ? "text-rose-500 font-bold" : "text-slate-400"
-                }`}
-              >
-                {courseTitle.length}/{maxTitleLength}
-              </span>
-            </div>
-            <input
-              type="text"
-              value={courseTitle}
-              maxLength={maxTitleLength}
-              onChange={(e) => {
-                setCourseTitle(e.target.value);
-                if (formErrors.courseTitle) {
-                  setFormErrors((prev) => ({ ...prev, courseTitle: "" }));
-                }
-              }}
-              placeholder="e.g. Full Stack Next.js & React 19 Mastery"
-              className={`w-full text-sm bg-white border rounded-lg px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 transition-colors ${
-                formErrors.courseTitle
-                  ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500"
-                  : "border-slate-200 focus:ring-slate-900 focus:border-slate-900"
-              }`}
-            />
-            {formErrors.courseTitle && (
-              <p className="text-[11px] font-medium text-rose-600">{formErrors.courseTitle}</p>
-            )}
-          </div>
-
-          {/* Course Subheading / Description Tagline */}
-          <div className="space-y-1.5">
-            <div className="flex justify-between items-center">
-              <label className="text-xs font-semibold text-slate-700">
-                Course Subheading / Tagline <span className="text-rose-500">*</span>
-              </label>
-              <span
-                className={`text-[11px] font-mono ${
-                  courseSubheading.length > maxSubheadingLength
-                    ? "text-rose-500 font-bold"
+                  title.length > COURSE_LIMITS.TITLE_MAX
+                    ? "text-rose-600 font-bold"
                     : "text-slate-400"
                 }`}
               >
-                {courseSubheading.length}/{maxSubheadingLength}
+                {title.length}/{COURSE_LIMITS.TITLE_MAX}
               </span>
             </div>
-            <input
-              type="text"
-              value={courseSubheading}
-              maxLength={maxSubheadingLength}
+            <Input
+              id="course-title"
+              value={title}
+              maxLength={COURSE_LIMITS.TITLE_MAX}
               onChange={(e) => {
-                setCourseSubheading(e.target.value);
-                if (formErrors.courseSubheading) {
-                  setFormErrors((prev) => ({ ...prev, courseSubheading: "" }));
-                }
+                setTitle(e.target.value);
+                clearFieldError("title");
               }}
-              placeholder="e.g. Master modern web architecture from scratch with hands-on real world projects."
-              className={`w-full text-sm bg-white border rounded-lg px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 transition-colors ${
-                formErrors.courseSubheading
-                  ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500"
-                  : "border-slate-200 focus:ring-slate-900 focus:border-slate-900"
-              }`}
+              placeholder="e.g. Full Stack Next.js & React 19 Mastery"
+              error={formErrors.title}
             />
-            <p className="text-[11px] text-slate-400">
-              A short, compelling 1-2 sentence overview displayed directly below the title.
-            </p>
-            {formErrors.courseSubheading && (
-              <p className="text-[11px] font-medium text-rose-600">{formErrors.courseSubheading}</p>
-            )}
           </div>
 
-          {/* Cover Image Upload Area */}
-          <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700">
-              Cover Image <span className="text-rose-500">*</span>
-            </label>
-
-            <input
-              type="file"
-              ref={fileInputRef}
-              accept="image/*"
-              onChange={handleImageUpload}
-              className="hidden"
-            />
-
-            <div
-              onClick={() => fileInputRef.current?.click()}
-              className={`border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer ${
-                coverImage
-                  ? "border-slate-300 bg-slate-50/50"
-                  : "border-slate-200 hover:border-slate-400 hover:bg-slate-50/50 bg-slate-50/30"
-              }`}
-            >
-              {coverImage ? (
-                <div className="space-y-3">
-                  <img
-                    src={coverImage}
-                    alt="Cover Preview"
-                    className="max-h-48 mx-auto rounded-lg object-cover shadow-xs border border-slate-200"
-                  />
-                  <p className="text-xs text-slate-500">Click to choose another cover image</p>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center space-y-2">
-                  <div className="w-12 h-12 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center">
-                    <Upload className="w-6 h-6 text-sky-600" />
-                  </div>
-                  <div>
-                    <span className="text-xs font-semibold text-sky-600 hover:underline">
-                      Upload
-                    </span>{" "}
-                    <span className="text-xs text-slate-600">or drag & drop</span>
-                  </div>
-                  <p className="text-[11px] text-slate-400">
-                    1280 x 720 (16:9) recommended; Up to 10 MB each
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* OR Divider */}
-            <div className="relative py-2 flex items-center justify-center">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-200" />
-              </div>
-              <div className="relative bg-white px-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                OR
-              </div>
-            </div>
-
-            {/* Video Link Option */}
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Video className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="url"
-                  value={videoLink}
-                  onChange={(e) => {
-                    setVideoLink(e.target.value);
-                    if (formErrors.videoLink) {
-                      setFormErrors((prev) => ({ ...prev, videoLink: "" }));
-                    }
-                  }}
-                  placeholder="Add video link (Bunny.net, Youtube, Vimeo, etc.)"
-                  className={`w-full text-xs sm:text-sm bg-white border rounded-lg pl-9 pr-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 ${
-                    formErrors.videoLink
-                      ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500"
-                      : "border-slate-200 focus:ring-slate-900 focus:border-slate-900"
-                  }`}
-                />
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  if (videoLink) alert(`Attached preview video: ${videoLink}`);
-                }}
+          {/* Short Description */}
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <label htmlFor="short-description" className="text-xs font-medium text-slate-700">
+                Short Description <span className="text-rose-500">*</span>
+              </label>
+              <span
+                className={`text-[11px] font-mono ${
+                  shortDescription.length > COURSE_LIMITS.SHORT_DESCRIPTION_MAX
+                    ? "text-rose-600 font-bold"
+                    : "text-slate-400"
+                }`}
               >
-                Add
-              </Button>
+                {shortDescription.length}/{COURSE_LIMITS.SHORT_DESCRIPTION_MAX}
+              </span>
             </div>
-            {formErrors.videoLink && (
-              <p className="text-[11px] font-medium text-rose-600">{formErrors.videoLink}</p>
-            )}
+            <Input
+              id="short-description"
+              value={shortDescription}
+              maxLength={COURSE_LIMITS.SHORT_DESCRIPTION_MAX}
+              onChange={(e) => {
+                setShortDescription(e.target.value);
+                clearFieldError("short_description");
+              }}
+              placeholder="Concise 1–2 line tagline shown on course cards..."
+              error={formErrors.short_description}
+            />
           </div>
 
-          {/* Description with Interactive Rich Text Editor */}
-          <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700">
-              Detailed Description (Rich Text) <span className="text-rose-500">*</span>
-            </label>
+          {/* Category + Language + Difficulty */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-1.5">
+              <Select
+                label="Category *"
+                options={categoryOptions}
+                value={categoryId}
+                disabled={categoriesQuery.isLoading}
+                onChange={(e) => {
+                  setCategoryId(e.target.value);
+                  clearFieldError("category_id");
+                }}
+                error={formErrors.category_id}
+              />
+              {categoriesQuery.isError ? (
+                <div className="flex items-center justify-between text-[11px] text-rose-600">
+                  <span>Failed to load categories.</span>
+                  <Button
+                    variant="link"
+                    onClick={() => categoriesQuery.refetch()}
+                    leftIcon={<RefreshCw className="w-3 h-3" />}
+                    className="text-rose-700"
+                  >
+                    Retry
+                  </Button>
+                </div>
+              ) : !categoriesQuery.isLoading && categories.length === 0 ? (
+                <p className="text-[11px] text-slate-500">
+                  No categories available.{" "}
+                  <Link
+                    href="/admin/categories"
+                    className="font-semibold text-slate-800 hover:underline"
+                  >
+                    Create one first
+                  </Link>
+                  .
+                </p>
+              ) : null}
+            </div>
 
+            <Select
+              label="Language *"
+              options={COURSE_LANGUAGES}
+              value={language}
+              onChange={(e) => {
+                setLanguage(e.target.value as CourseLanguage);
+                clearFieldError("language");
+              }}
+              error={formErrors.language}
+            />
+
+            <Select
+              label="Difficulty Level *"
+              options={COURSE_DIFFICULTIES}
+              value={difficulty}
+              onChange={(e) => {
+                setDifficulty(e.target.value as CourseDifficulty);
+                clearFieldError("difficulty");
+              }}
+              error={formErrors.difficulty}
+            />
+          </div>
+
+          {/* Rich Text Description */}
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-slate-700">
+              Detailed Description <span className="text-rose-500">*</span>
+            </label>
             <RichTextEditor
               value={description}
-              onChange={(content) => {
-                setDescription(content);
-                if (formErrors.description) {
-                  setFormErrors((prev) => ({ ...prev, description: "" }));
-                }
+              onChange={(html) => {
+                setDescription(html);
+                clearFieldError("description");
               }}
               error={formErrors.description}
             />
-
             {formErrors.description && (
               <p className="text-[11px] font-medium text-rose-600">{formErrors.description}</p>
             )}
           </div>
-
-          {/* Category Selection */}
-          <div className="pt-3 border-t border-slate-100 max-w-md">
-            <Select
-              label="Course Category"
-              options={COURSE_CATEGORIES.map((cat) => ({
-                value: cat,
-                label: cat,
-              }))}
-              value={category}
-              onChange={(e) => {
-                setCategory(e.target.value);
-                if (formErrors.category) {
-                  setFormErrors((prev) => ({ ...prev, category: "" }));
-                }
-              }}
-            />
-            {formErrors.category && (
-              <p className="text-[11px] font-medium text-rose-600 mt-1">{formErrors.category}</p>
-            )}
-          </div>
         </Card>
       )}
 
-      {/* STEP 2: PRICING & ACCESS */}
-      {currentStep === 2 && (
+      {/* STEP 2: MEDIA & PRICING */}
+      {activeStep === 1 && (
         <Card padding="lg" className="space-y-7">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-              Pricing & Access Model
-            </h2>
+            <h2 className="text-lg font-bold text-slate-900 tracking-tight">Media & Pricing</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Set course monetary value, discount tier, and student access validity.
+              Attach cover thumbnail and preview video URLs, then configure pricing.
             </p>
           </div>
 
-          {/* Free vs Paid Toggle */}
-          <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700">
-              Course Pricing Type <span className="text-rose-500">*</span>
+          {/* Thumbnail & Preview Video */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
+            <div className="lg:col-span-3 space-y-4">
+              <Input
+                label="Thumbnail Image URL"
+                type="url"
+                leftIcon={<ImageIcon className="w-4 h-4" />}
+                value={thumbnailUrl}
+                onChange={(e) => {
+                  setThumbnailUrl(e.target.value);
+                  setThumbnailPreviewError(false);
+                  clearFieldError("thumbnail_url");
+                }}
+                placeholder="https://cdn.example.com/courses/cover.jpg"
+                helperText="Recommended 1280 × 720 (16:9) image URL"
+                error={formErrors.thumbnail_url}
+              />
+
+              <Input
+                label="Preview Video URL"
+                type="url"
+                leftIcon={<Video className="w-4 h-4" />}
+                value={previewVideoUrl}
+                onChange={(e) => {
+                  setPreviewVideoUrl(e.target.value);
+                  clearFieldError("preview_video_url");
+                }}
+                placeholder="https://iframe.mediadelivery.net/... (Bunny.net, YouTube, Vimeo)"
+                helperText="Optional intro or trailer video shown to prospective learners"
+                error={formErrors.preview_video_url}
+              />
+            </div>
+
+            {/* Live Thumbnail Preview Box */}
+            <div className="lg:col-span-2">
+              <p className="text-xs font-medium text-slate-700 mb-1.5">Thumbnail Preview</p>
+              <div className="aspect-video rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center">
+                {thumbnailUrl.trim() && isValidUrl(thumbnailUrl) && !thumbnailPreviewError ? (
+                  <img
+                    src={thumbnailUrl.trim()}
+                    alt="Course thumbnail preview"
+                    onError={() => setThumbnailPreviewError(true)}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="text-center p-4 text-slate-400 space-y-1">
+                    <ImageIcon className="w-6 h-6 mx-auto opacity-60" />
+                    <p className="text-[11px]">
+                      {thumbnailPreviewError
+                        ? "Unable to load preview from URL"
+                        : "Enter a valid image URL to preview"}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Pricing Model */}
+          <div className="space-y-3 pt-4 border-t border-slate-100">
+            <label className="block text-xs font-medium text-slate-700">
+              Pricing Model <span className="text-rose-500">*</span>
             </label>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div
-                onClick={() => setPricingType("paid")}
-                className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex items-start gap-3 ${
-                  pricingType === "paid"
-                    ? "border-slate-900 bg-slate-50/60 shadow-xs"
-                    : "border-slate-200 hover:border-slate-300 bg-white"
+              <Card
+                padding="sm"
+                onClick={() => {
+                  setIsFree(false);
+                  clearFieldError("price");
+                  clearFieldError("discounted_price");
+                }}
+                className={`cursor-pointer border-2 transition-all flex items-start gap-3 ${
+                  !isFree
+                    ? "border-slate-900 bg-slate-50/70"
+                    : "border-slate-200 hover:border-slate-300"
                 }`}
               >
                 <div
                   className={`w-4 h-4 rounded-full mt-0.5 border flex items-center justify-center shrink-0 ${
-                    pricingType === "paid"
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-300"
+                    !isFree ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300"
                   }`}
                 >
-                  {pricingType === "paid" && <Check className="w-2.5 h-2.5" />}
+                  {!isFree && <Check className="w-2.5 h-2.5" />}
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900">Paid Course</h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Charge students a one-time fee with optional discount.
+                    Charge students a set fee with an optional flat discount amount.
                   </p>
                 </div>
-              </div>
+              </Card>
 
-              <div
-                onClick={() => setPricingType("free")}
-                className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex items-start gap-3 ${
-                  pricingType === "free"
-                    ? "border-slate-900 bg-slate-50/60 shadow-xs"
-                    : "border-slate-200 hover:border-slate-300 bg-white"
+              <Card
+                padding="sm"
+                onClick={() => {
+                  setIsFree(true);
+                  clearFieldError("price");
+                  clearFieldError("discounted_price");
+                }}
+                className={`cursor-pointer border-2 transition-all flex items-start gap-3 ${
+                  isFree
+                    ? "border-slate-900 bg-slate-50/70"
+                    : "border-slate-200 hover:border-slate-300"
                 }`}
               >
                 <div
                   className={`w-4 h-4 rounded-full mt-0.5 border flex items-center justify-center shrink-0 ${
-                    pricingType === "free"
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-300"
+                    isFree ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300"
                   }`}
                 >
-                  {pricingType === "free" && <Check className="w-2.5 h-2.5" />}
+                  {isFree && <Check className="w-2.5 h-2.5" />}
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold text-slate-900">Free Course</h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Available to all enrolled students with zero payment required.
+                    Open enrollment with zero fee (`price: 0`, `is_free: true`).
                   </p>
                 </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Pricing Input Fields (Only if Paid) */}
-          {pricingType === "paid" && (
-            <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-5 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Actual Price */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Actual Price (MRP) in INR <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-xs">
-                      ₹
-                    </span>
-                    <input
-                      type="number"
-                      value={actualPrice}
-                      onChange={(e) => {
-                        setActualPrice(e.target.value);
-                        if (formErrors.actualPrice) {
-                          setFormErrors((prev) => ({ ...prev, actualPrice: "" }));
-                        }
-                      }}
-                      placeholder="9999"
-                      className={`w-full text-sm bg-white border rounded-lg pl-7 pr-3 py-2 text-slate-900 focus:outline-none focus:ring-1 ${
-                        formErrors.actualPrice
-                          ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500"
-                          : "border-slate-200 focus:ring-slate-900 focus:border-slate-900"
-                      }`}
-                    />
-                  </div>
-                  {formErrors.actualPrice && (
-                    <p className="text-[11px] font-medium text-rose-600 mt-1">
-                      {formErrors.actualPrice}
-                    </p>
-                  )}
-                </div>
-
-                {/* Discount Price */}
-                <div>
-                  <div className="flex justify-between items-center mb-1.5">
-                    <label className="text-xs font-semibold text-slate-700">
-                      Discounted Selling Price in INR <span className="text-rose-500">*</span>
-                    </label>
-                    {discountPercentage > 0 && (
-                      <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                        {discountPercentage}% OFF
-                      </span>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-xs">
-                      ₹
-                    </span>
-                    <input
-                      type="number"
-                      value={discountPrice}
-                      onChange={(e) => {
-                        setDiscountPrice(e.target.value);
-                        if (formErrors.discountPrice) {
-                          setFormErrors((prev) => ({ ...prev, discountPrice: "" }));
-                        }
-                      }}
-                      placeholder="4999"
-                      className={`w-full text-sm bg-white border rounded-lg pl-7 pr-3 py-2 text-slate-900 focus:outline-none focus:ring-1 font-semibold ${
-                        formErrors.discountPrice
-                          ? "border-rose-400 focus:border-rose-500 focus:ring-rose-500"
-                          : "border-slate-200 focus:ring-slate-900 focus:border-slate-900"
-                      }`}
-                    />
-                  </div>
-                  {formErrors.discountPrice && (
-                    <p className="text-[11px] font-medium text-rose-600 mt-1">
-                      {formErrors.discountPrice}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-slate-600" />
-                <span>
-                  Students will see: <del className="text-slate-400">₹{actualPrice || 0}</del>{" "}
-                  <strong className="text-slate-900 font-bold">₹{discountPrice || 0}</strong>
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* Access Validity (Lifetime vs Limited) */}
-          <div className="space-y-2 pt-2 border-t border-slate-100">
-            <label className="text-xs font-semibold text-slate-700">
-              Access Validity <span className="text-rose-500">*</span>
-            </label>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div
-                onClick={() => setAccessType("lifetime")}
-                className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex items-start gap-3 ${
-                  accessType === "lifetime"
-                    ? "border-slate-900 bg-slate-50/60 shadow-xs"
-                    : "border-slate-200 hover:border-slate-300 bg-white"
-                }`}
-              >
-                <div
-                  className={`w-4 h-4 rounded-full mt-0.5 border flex items-center justify-center shrink-0 ${
-                    accessType === "lifetime"
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-300"
-                  }`}
-                >
-                  {accessType === "lifetime" && <Check className="w-2.5 h-2.5" />}
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <InfinityIcon className="w-3.5 h-3.5 text-slate-700" />
-                    <h3 className="text-sm font-semibold text-slate-900">Lifetime Access</h3>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Students get unlimited, lifetime access to all current and future lessons.
-                  </p>
-                </div>
-              </div>
-
-              <div
-                onClick={() => setAccessType("limited")}
-                className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex items-start gap-3 ${
-                  accessType === "limited"
-                    ? "border-slate-900 bg-slate-50/60 shadow-xs"
-                    : "border-slate-200 hover:border-slate-300 bg-white"
-                }`}
-              >
-                <div
-                  className={`w-4 h-4 rounded-full mt-0.5 border flex items-center justify-center shrink-0 ${
-                    accessType === "limited"
-                      ? "border-slate-900 bg-slate-900 text-white"
-                      : "border-slate-300"
-                  }`}
-                >
-                  {accessType === "limited" && <Check className="w-2.5 h-2.5" />}
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-slate-700" />
-                    <h3 className="text-sm font-semibold text-slate-900">Limited Access</h3>
-                  </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Access expires after a designated number of days.
-                  </p>
-                </div>
-              </div>
+              </Card>
             </div>
 
-            {/* Limited Duration Input */}
-            {accessType === "limited" && (
-              <div className="mt-3 p-4 bg-slate-50 border border-slate-200 rounded-xl flex items-center gap-3">
-                <div className="w-56">
+            {!isFree && (
+              <div className="bg-slate-50/70 border border-slate-200 rounded-xl p-5 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <Select
-                    label="Validity Period"
-                    options={ACCESS_DURATION_OPTIONS}
-                    value={accessDurationDays}
-                    onChange={(e) => setAccessDurationDays(e.target.value)}
+                    label="Currency *"
+                    options={COURSE_CURRENCIES}
+                    value={currency}
+                    onChange={(e) => {
+                      setCurrency(e.target.value as CourseCurrency);
+                      clearFieldError("currency");
+                    }}
+                    error={formErrors.currency}
                   />
+
+                  <Input
+                    label={`Actual Price (${currency}) *`}
+                    type="number"
+                    min={0}
+                    placeholder="5000"
+                    value={price}
+                    onChange={(e) => {
+                      setPrice(e.target.value);
+                      clearFieldError("price");
+                    }}
+                    error={formErrors.price}
+                  />
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <label
+                        htmlFor="discounted-price"
+                        className="text-xs font-medium text-slate-700"
+                      >
+                        Discount Amount ({currency})
+                      </label>
+                      {discountPercentage > 0 && (
+                        <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                          {discountPercentage}% OFF
+                        </span>
+                      )}
+                    </div>
+                    <Input
+                      id="discounted-price"
+                      type="number"
+                      min={0}
+                      placeholder="200"
+                      value={discountedPrice}
+                      onChange={(e) => {
+                        setDiscountedPrice(e.target.value);
+                        clearFieldError("discounted_price");
+                      }}
+                      error={formErrors.discounted_price}
+                    />
+                  </div>
                 </div>
-                <p className="text-xs text-slate-500 pt-5">
-                  Course access automatically revokes after{" "}
-                  {getAccessDurationLabel(accessDurationDays)} from enrollment.
-                </p>
+
+                {price && Number(price) > 0 && (
+                  <div className="text-xs text-slate-600 flex items-center gap-1.5 flex-wrap">
+                    <Sparkles className="w-3.5 h-3.5 text-slate-600" />
+                    <span>
+                      Learner checkout price:{" "}
+                      <strong className="text-slate-900 font-bold">
+                        {formatCurrency(effectiveSellingPrice, currency)}
+                      </strong>
+                      {numericDiscountAmount > 0 && (
+                        <>
+                          {" "}
+                          <del className="text-slate-400">
+                            {formatCurrency(price, currency)}
+                          </del>{" "}
+                          <span className="text-emerald-700 font-medium">
+                            (Save {formatCurrency(numericDiscountAmount, currency)})
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                )}
               </div>
             )}
           </div>
         </Card>
       )}
 
-      {/* STEP 3: REVIEW & PUBLISH */}
-      {currentStep === 3 && (
-        <Card padding="lg" className="space-y-7">
+      {/* STEP 3: REVIEW & CREATE */}
+      {activeStep === 2 && (
+        <Card padding="lg" className="space-y-6">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-              Review & Publish Status
-            </h2>
+            <h2 className="text-lg font-bold text-slate-900 tracking-tight">Review & Create</h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Verify curriculum details and set platform visibility.
+              Confirm your course configuration before saving as draft or publishing live.
             </p>
           </div>
 
-          {/* Visibility Mode Selector */}
-          <div className="space-y-2">
-            <label className="text-xs font-semibold text-slate-700">
-              Initial Visibility <span className="text-rose-500">*</span>
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div
-                onClick={() => setPublishStatus("published")}
-                className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex items-start gap-3 ${
-                  publishStatus === "published"
-                    ? "border-emerald-600 bg-emerald-50/40 shadow-xs"
-                    : "border-slate-200 hover:border-slate-300 bg-white"
-                }`}
-              >
-                <div
-                  className={`w-4 h-4 rounded-full mt-0.5 border flex items-center justify-center shrink-0 ${
-                    publishStatus === "published"
-                      ? "border-emerald-600 bg-emerald-600 text-white"
-                      : "border-slate-300"
-                  }`}
-                >
-                  {publishStatus === "published" && <Check className="w-2.5 h-2.5" />}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col md:flex-row gap-5 items-start">
+            <div className="w-full md:w-64 aspect-video rounded-lg bg-slate-200/70 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+              {thumbnailUrl.trim() && isValidUrl(thumbnailUrl) && !thumbnailPreviewError ? (
+                <img
+                  src={thumbnailUrl.trim()}
+                  alt={title || "Course preview"}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="text-center p-3 text-slate-400">
+                  <ImageIcon className="w-7 h-7 mx-auto mb-1 opacity-50" />
+                  <span className="text-[11px]">No thumbnail URL</span>
                 </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-                    <span>Publish Immediately</span>
-                    <Badge variant="success" size="sm">
-                      Live
-                    </Badge>
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Course will be immediately visible for students to enroll and view.
-                  </p>
-                </div>
-              </div>
-
-              <div
-                onClick={() => setPublishStatus("draft")}
-                className={`p-4 rounded-xl border-2 transition-all cursor-pointer flex items-start gap-3 ${
-                  publishStatus === "draft"
-                    ? "border-amber-500 bg-amber-50/40 shadow-xs"
-                    : "border-slate-200 hover:border-slate-300 bg-white"
-                }`}
-              >
-                <div
-                  className={`w-4 h-4 rounded-full mt-0.5 border flex items-center justify-center shrink-0 ${
-                    publishStatus === "draft"
-                      ? "border-amber-500 bg-amber-50/40 shadow-xs"
-                      : "border-slate-300"
-                  }`}
-                >
-                  {publishStatus === "draft" && <Check className="w-2.5 h-2.5" />}
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-                    <span>Save as Draft</span>
-                    <Badge variant="warning" size="sm">
-                      Draft
-                    </Badge>
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Keep hidden from learners while you configure chapters and video lessons.
-                  </p>
-                </div>
-              </div>
+              )}
             </div>
-          </div>
 
-          {/* Course Card Summary Preview */}
-          <div className="pt-2 border-t border-slate-100">
-            <h3 className="text-xs font-semibold text-slate-700 uppercase tracking-wider mb-3">
-              Course Summary Preview
-            </h3>
+            <div className="flex-1 space-y-2.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="neutral" size="sm">
+                  {selectedCategoryName}
+                </Badge>
+                <Badge variant="info" size="sm" className="capitalize">
+                  {difficulty}
+                </Badge>
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded-full">
+                  <Languages className="w-3 h-3 text-slate-400" />
+                  {language.toUpperCase()}
+                </span>
+              </div>
 
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col sm:flex-row gap-5 items-start">
-              <div className="w-full sm:w-56 h-36 rounded-lg bg-slate-200 border border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
-                {coverImage ? (
-                  <img
-                    src={coverImage}
-                    alt="Course Preview"
-                    className="w-full h-full object-cover"
-                  />
+              <h3 className="text-base font-bold text-slate-900 leading-snug">
+                {title || "Untitled Course"}
+              </h3>
+
+              <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                {shortDescription}
+              </p>
+
+              <p className="text-xs text-slate-500 line-clamp-2">{stripHtmlTags(description)}</p>
+
+              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-700 font-medium">
+                {isFree ? (
+                  <Badge variant="success" size="sm">
+                    Free Course
+                  </Badge>
                 ) : (
-                  <div className="text-center p-3 text-slate-400">
-                    <ImageIcon className="w-8 h-8 mx-auto mb-1 opacity-50" />
-                    <span className="text-[10px]">No cover image</span>
+                  <div className="flex items-baseline gap-2">
+                    <strong className="text-slate-900 text-sm">
+                      {formatCurrency(effectiveSellingPrice, currency)}
+                    </strong>
+                    {numericDiscountAmount > 0 && (
+                      <>
+                        <del className="text-slate-400 text-xs">
+                          {formatCurrency(price, currency)}
+                        </del>
+                        {discountPercentage > 0 && (
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded">
+                            {discountPercentage}% OFF
+                          </span>
+                        )}
+                      </>
+                    )}
                   </div>
                 )}
-              </div>
 
-              <div className="flex-1 space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider bg-white border border-slate-200 px-2 py-0.5 rounded">
-                    {category}
+                {previewVideoUrl.trim() && (
+                  <span className="inline-flex items-center gap-1 text-slate-500">
+                    <Video className="w-3.5 h-3.5 text-slate-400" />
+                    Preview video attached
                   </span>
-                  <Badge variant={publishStatus === "published" ? "success" : "warning"} size="sm">
-                    {publishStatus === "published" ? "Ready to Publish" : "Draft"}
-                  </Badge>
-                </div>
-
-                <h4 className="text-base font-bold text-slate-900 leading-snug">
-                  {courseTitle || "Untitled Course"}
-                </h4>
-
-                <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                  {courseSubheading}
-                </p>
-
-                <p className="text-xs text-slate-500 line-clamp-2">
-                  {description
-                    ? description
-                        .replace(/<[^>]*>/g, " ")
-                        .replace(/\s+/g, " ")
-                        .trim()
-                    : ""}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-700 font-medium">
-                  <span className="flex items-center gap-1">
-                    <IndianRupee className="w-3.5 h-3.5 text-slate-500" />
-                    {pricingType === "free" ? (
-                      <strong className="text-emerald-600">Free</strong>
-                    ) : (
-                      <span>
-                        <strong className="text-slate-900 text-sm">₹{discountPrice || 0}</strong>{" "}
-                        <del className="text-slate-400 text-xs">₹{actualPrice || 0}</del>
-                      </span>
-                    )}
-                  </span>
-
-                  <span className="flex items-center gap-1 text-slate-500">
-                    {accessType === "lifetime" ? (
-                      <>
-                        <InfinityIcon className="w-3.5 h-3.5" />
-                        <span>Lifetime Access</span>
-                      </>
-                    ) : (
-                      <>
-                        <Clock className="w-3.5 h-3.5" />
-                        <span>{getAccessDurationLabel(accessDurationDays)} Access</span>
-                      </>
-                    )}
-                  </span>
-                </div>
+                )}
               </div>
             </div>
           </div>
         </Card>
       )}
 
-      {/* Action Buttons Placed DIRECTLY AFTER THE CARD */}
-      <div className="flex items-center justify-between pt-2 pb-12">
+      {/* Action Buttons Directly Below Card */}
+      <div className="flex items-center justify-between pt-1 pb-10">
         <div>
-          {currentStep > 1 && (
+          {activeStep === 0 ? (
+            <Link href="/admin/courses" prefetch>
+              <Button variant="outline" size="sm" leftIcon={<ArrowLeft className="w-4 h-4" />}>
+                Back to Courses
+              </Button>
+            </Link>
+          ) : (
             <Button
-              type="button"
               variant="outline"
               size="sm"
+              disabled={isSubmitting}
               onClick={handlePrevStep}
               leftIcon={<ArrowLeft className="w-4 h-4" />}
             >
@@ -895,42 +863,26 @@ export default function CreateCoursePage() {
         </div>
 
         <div className="flex items-center gap-2">
-          {currentStep < 3 ? (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => handleSubmit("draft")}
-              >
-                Save Draft
-              </Button>
-              <Button type="button" variant="primary" size="sm" onClick={handleNextStep}>
-                Next Step
-              </Button>
-            </>
+          {activeStep < 2 ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleNextStep}
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+            >
+              Continue
+            </Button>
           ) : (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => handleSubmit("draft")}
-                isLoading={isSubmitting && publishStatus === "draft"}
-              >
-                Save as Draft
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                onClick={() => handleSubmit("published")}
-                isLoading={isSubmitting && publishStatus === "published"}
-                leftIcon={<Check className="w-4 h-4" />}
-              >
-                Publish Course
-              </Button>
-            </>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={isSubmitting}
+              isLoading={isSubmitting}
+              onClick={handleCreateCourse}
+              leftIcon={<Check className="w-4 h-4" />}
+            >
+              Create Course
+            </Button>
           )}
         </div>
       </div>

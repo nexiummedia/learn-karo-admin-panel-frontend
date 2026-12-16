@@ -60,9 +60,12 @@ export const RichTextEditorInner: React.FC<RichTextEditorProps> = ({ value, onCh
     },
   });
 
-  // Sync external value changes if editor content is different and not focused
+  // Sync external value changes (including clearing to "") when editor is not focused
   useEffect(() => {
-    if (editor && value && editor.getHTML() !== value && !editor.isFocused) {
+    if (!editor || editor.isFocused) return;
+    if (value === "" && !editor.isEmpty) {
+      editor.commands.clearContent();
+    } else if (value && editor.getHTML() !== value) {
       editor.commands.setContent(value);
     }
   }, [value, editor]);
